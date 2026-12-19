@@ -460,7 +460,7 @@
 }
 
 .account-dropdown::before {
-  content: ;
+  content: "";
   position: absolute;
   top: -12px;
   left: 0;
