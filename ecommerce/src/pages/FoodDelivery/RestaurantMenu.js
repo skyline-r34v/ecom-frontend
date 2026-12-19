@@ -16,8 +16,8 @@ import {
   FaChevronRight,
   FaFire
 } from "react-icons/fa";
+import api from "../../api";
 import Navbar from "../../components/Navbar";
-import { getRestaurantById, getDishesByRestaurant } from "../../data/foodData";
 import useCartStore from "../Profile/cartStore";
 import "../../styles/restaurantMenu.css";
 
@@ -25,13 +25,36 @@ export default function RestaurantMenu() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  // Scroll to top on mount
+  const [restaurant, setRestaurant] = useState(null);
+  const [allDishes, setAllDishes] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Scroll to top on mount & fetch restaurant from backend
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
+    let active = true;
+    const fetchRestaurant = async () => {
+      setLoading(true);
+      try {
+        const res = await api.get(`/restaurants/${id}`);
+        if (!active) return;
+        const data = res.data?.data || res.data || null;
+        setRestaurant(data);
+        setAllDishes(Array.isArray(data?.menu || data?.dishes) ? (data.menu || data.dishes) : []);
+      } catch {
+        if (active) {
+          setRestaurant(null);
+          setAllDishes([]);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    fetchRestaurant();
+    return () => {
+      active = false;
+    };
   }, [id]);
-
-  const restaurant = useMemo(() => getRestaurantById(id), [id]);
-  const allDishes = useMemo(() => getDishesByRestaurant(id), [id]);
 
   // Filters State
   const [activeCategory, setActiveCategory] = useState("ALL");
@@ -104,7 +127,18 @@ export default function RestaurantMenu() {
     updateQuantity(dishId, -1);
   };
 
-  // If restaurant not found
+  // If loading or restaurant not found
+  if (loading) {
+    return (
+      <div className="rest-menu-wrapper">
+        <Navbar />
+        <div className="rest-empty-state">
+          <p>Loading restaurant menu...</p>
+        </div>
+      </div>
+    );
+  }
+
   if (!restaurant) {
     return (
       <div className="rest-menu-wrapper">
@@ -148,7 +182,7 @@ export default function RestaurantMenu() {
           </button>
 
           <div className="rest-breadcrumb">
-            <span className="link" onClick={() => navigate("/")}>OneCart</span>
+            <span className="link" onClick={() => navigate("/")}>OneKart</span>
             <FaChevronRight size={10} />
             <span className="link" onClick={() => navigate("/")}>Food Delivery</span>
             <FaChevronRight size={10} />
@@ -160,7 +194,7 @@ export default function RestaurantMenu() {
         <div className="rest-header-content">
           <div className="rest-avatar-wrap">
             <img
-              src={restaurant.img}
+              src={restaurant.img || restaurant.image}
               alt={restaurant.name}
               className="rest-avatar-img"
             />
@@ -301,10 +335,11 @@ export default function RestaurantMenu() {
         ) : (
           <div className="rest-dishes-grid">
             {filteredDishes.map((dish) => {
-              const currentQty = qtyMap[dish.id] || 0;
+              const dishId = dish._id || dish.id;
+              const currentQty = qtyMap[dishId] || 0;
 
               return (
-                <div className="rest-dish-card" key={dish.id}>
+                <div className="rest-dish-card" key={dishId}>
                   <div className="rest-dish-content">
                     <div className="rest-dish-top">
                       <span
@@ -316,24 +351,26 @@ export default function RestaurantMenu() {
                       )}
                     </div>
 
-                    <h3 className="rest-dish-name">{dish.name}</h3>
+                    <h3 className="rest-dish-name">{dish.name || dish.title}</h3>
 
                     <div className="rest-dish-price-rating">
                       <span className="rest-dish-price">₹{dish.price}</span>
-                      <span className="rest-dish-rating">
-                        <FaStar size={10} /> {dish.rating} ({dish.reviews})
-                      </span>
+                      {dish.rating && (
+                        <span className="rest-dish-rating">
+                          <FaStar size={10} /> {dish.rating} {dish.reviews ? `(${dish.reviews})` : ""}
+                        </span>
+                      )}
                     </div>
 
-                    <p className="rest-dish-desc">{dish.desc}</p>
+                    <p className="rest-dish-desc">{dish.desc || dish.description}</p>
                   </div>
 
                   {/* Right Side: Image + Action Button */}
                   <div className="rest-dish-action-side">
                     <div className="rest-dish-img-wrap">
                       <img
-                        src={dish.img}
-                        alt={dish.name}
+                        src={dish.img || dish.image}
+                        alt={dish.name || dish.title}
                         className="rest-dish-img"
                         loading="lazy"
                       />
@@ -344,7 +381,7 @@ export default function RestaurantMenu() {
                         <button
                           type="button"
                           className="rest-qty-btn"
-                          onClick={() => handleDecrement(dish.id)}
+                          onClick={() => handleDecrement(dishId)}
                           title="Decrease quantity"
                         >
                           <FaMinus size={9} />
@@ -353,7 +390,7 @@ export default function RestaurantMenu() {
                         <button
                           type="button"
                           className="rest-qty-btn"
-                          onClick={() => handleIncrement(dish.id)}
+                          onClick={() => handleIncrement(dishId)}
                           title="Increase quantity"
                         >
                           <FaPlus size={9} />

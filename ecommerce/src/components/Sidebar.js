@@ -8,6 +8,7 @@ export default function Sidebar() {
   const role = localStorage.getItem("role");
 
   const [categories, setCategories] = useState([]);
+  const [brands, setBrands] = useState([]);
   const [filters, setFilters] = useState({
     category: "",
     price: "",
@@ -20,6 +21,10 @@ export default function Sidebar() {
     api.post("/categories/list", { page: 1, size: 50 })
       .then((res) => setCategories(res.data?.data || []))
       .catch(() => setCategories([]));
+
+    api.post("/brands/list", { page: 1, size: 50 })
+      .then((res) => setBrands(res.data?.data || []))
+      .catch(() => setBrands([]));
   }, []);
 
   const handleFilterChange = (e) => {
@@ -124,11 +129,11 @@ export default function Sidebar() {
         <label>Brand</label>
         <select name="brand" value={filters.brand} onChange={handleFilterChange}>
           <option value="">All Brands</option>
-          <option value="Apple">Apple</option>
-          <option value="Nike">Nike</option>
-          <option value="Sony">Sony</option>
-          <option value="Samsung">Samsung</option>
-          <option value="Adidas">Adidas</option>
+          {brands.map((b) => (
+            <option key={b._id} value={b._id}>
+              {b.name}
+            </option>
+          ))}
         </select>
       </div>
 

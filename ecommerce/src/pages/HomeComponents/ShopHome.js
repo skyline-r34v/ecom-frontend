@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import useCartStore from "../Profile/cartStore";
 import { useNavigate } from "react-router-dom";
 import { message } from "antd";
@@ -6,118 +6,77 @@ import api from "../../api";
 import "../../styles/home.css";
 import { 
   getProductImage, 
-  isLifestyleProduct, 
   sanitizeProduct 
 } from "../../utils/productUtils";
-import heroHeadphonesImg from "../../assets/hero-headphones.jpg";
+import Footer from "../../components/Footer";
 import { 
-  FaShippingFast, 
-  FaUndoAlt, 
   FaHeart,
   FaFire,
-  FaBolt,
   FaStar,
-  FaShoppingCart,
   FaArrowRight,
   FaShieldAlt,
-  FaChevronLeft,
-  FaChevronRight,
   FaTag,
   FaCopy,
-  FaCheck
+  FaCheck,
+  FaSearch
 } from "react-icons/fa";
 
 /* ==========================================================================
-   FEATURED BRANDS SHOWCASE (8 PREMIUM BRANDS)
+   CURATED CATEGORY IMAGE FALLBACK HELPER
    ========================================================================== */
-const showcaseBrands = [
-  {
-    name: "Apple",
-    category: "Mobiles, Laptops & More",
-    count: "42+ Products",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg",
-    productImg: "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?q=80&w=600",
-    bgTint: "rgba(224, 242, 254, 0.75)",
-    search: "Apple"
-  },
-  {
-    name: "Samsung",
-    category: "Mobiles, TVs & More",
-    count: "36+ Products",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/b/b4/Samsung_wordmark.svg",
-    productImg: "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?q=80&w=600",
-    bgTint: "rgba(219, 234, 254, 0.7)",
-    search: "Samsung"
-  },
-  {
-    name: "boAt",
-    category: "Audio, Wearables & More",
-    count: "28+ Products",
-    logo: (
-      <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 900, fontSize: "20px", letterSpacing: "-0.5px", color: "#0f172a", display: "inline-flex", alignItems: "center" }}>
-        bo<span style={{ color: "#e11d48", fontSize: "22px", lineHeight: "1", margin: "0 1px" }}>▲</span>t
-      </span>
-    ),
-    productImg: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=600",
-    bgTint: "rgba(241, 245, 249, 0.9)",
-    search: "Audio"
-  },
-  {
-    name: "realme",
-    category: "Mobiles, Accessories & More",
-    count: "24+ Products",
-    logo: (
-      <span style={{ fontFamily: "'Outfit', sans-serif", fontWeight: 800, fontSize: "20px", letterSpacing: "-0.5px", color: "#0f172a" }}>
-        realme
-      </span>
-    ),
-    productImg: "https://images.unsplash.com/photo-1598327105666-5b89351aff97?q=80&w=600",
-    bgTint: "rgba(254, 249, 195, 0.75)",
-    search: "Phone"
-  },
-  {
-    name: "Sony",
-    category: "Audio, Cameras & More",
-    count: "18+ Products",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/c/ca/Sony_logo.svg",
-    productImg: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=600",
-    bgTint: "rgba(240, 249, 255, 0.85)",
-    search: "Sony"
-  },
-  {
-    name: "Nike",
-    category: "Footwear, Apparel & More",
-    count: "31+ Products",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/a/a6/Logo_NIKE.svg",
-    productImg: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=600",
-    bgTint: "rgba(224, 231, 255, 0.75)",
-    search: "Nike"
-  },
-  {
-    name: "Adidas",
-    category: "Sportswear & Accessories",
-    count: "27+ Products",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/2/20/Adidas_Logo.svg",
-    productImg: "https://images.unsplash.com/photo-1587563871167-1ee9c731aefb?q=80&w=600",
-    bgTint: "rgba(241, 245, 249, 0.9)",
-    search: "Adidas"
-  },
-  {
-    name: "HP",
-    category: "Laptops, Printers & More",
-    count: "16+ Products",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/a/ad/HP_logo_2012.svg",
-    productImg: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?q=80&w=600",
-    bgTint: "rgba(224, 242, 254, 0.8)",
-    search: "Laptop"
+
+// High-resolution curated category image mapper
+export const getCategoryImage = (cat) => {
+  if (cat?.image && typeof cat.image === "string" && cat.image.trim() !== "" && !cat.image.includes("dfcegojrsextdaknjoj1")) {
+    return cat.image;
   }
-];
+  const name = (cat?.name || "").toLowerCase();
+  if (name.includes("elect") || name.includes("gadget") || name.includes("audio")) {
+    return "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=600";
+  }
+  if (name.includes("western") || name.includes("dress")) {
+    return "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?q=80&w=600";
+  }
+  if (name.includes("ethnic") || name.includes("saree") || name.includes("kurta")) {
+    return "https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=600";
+  }
+  if (name.includes("men") || name.includes("shirt")) {
+    return "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?q=80&w=600";
+  }
+  if (name.includes("fash") || name.includes("apparel") || name.includes("cloth")) {
+    return "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=600";
+  }
+  if (name.includes("beauty") || name.includes("skin") || name.includes("cosmetic")) {
+    return "https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?q=80&w=600";
+  }
+  if (name.includes("shoe") || name.includes("footwear") || name.includes("sneaker")) {
+    return "https://images.unsplash.com/photo-1552346154-21d32810aba3?q=80&w=600";
+  }
+  if (name.includes("watch")) {
+    return "https://images.unsplash.com/photo-1524805444758-089113d48a6d?q=80&w=600";
+  }
+  if (name.includes("home") || name.includes("decor") || name.includes("living")) {
+    return "https://images.unsplash.com/photo-1513694203232-719a280e022f?q=80&w=600";
+  }
+  if (name.includes("grocer") || name.includes("food") || name.includes("gourmet")) {
+    return "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?q=80&w=600";
+  }
+  if (name.includes("access") || name.includes("bag")) {
+    return "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?q=80&w=600";
+  }
+  if (name.includes("sport") || name.includes("fit")) {
+    return "https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=600";
+  }
+  if (name.includes("toy") || name.includes("kid") || name.includes("baby")) {
+    return "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?q=80&w=600";
+  }
+  return "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=600";
+};
 
 
 // Memoized Product Card: Defined outside component to prevent re-creation and DOM image flickering/blinking
 const ProductCard = React.memo(({ p, badge, isWishlisted, onToggleWishlist, onAddToCart, onBuyNow, onNavigate }) => {
   const imageSrc = getProductImage(p);
-  const isLifestyle = isLifestyleProduct(p);
   const discountPct = p.discountPrice && p.price > p.discountPrice 
     ? Math.round(((p.price - p.discountPrice) / p.price) * 100) 
     : null;
@@ -132,30 +91,31 @@ const ProductCard = React.memo(({ p, badge, isWishlisted, onToggleWishlist, onAd
     >
       <div className="card-top">
         {discountPct ? (
-          <span className="product-badge discount">
+          <span className="product-badge">
             {badge || `-${discountPct}%`}
           </span>
         ) : badge ? (
           <span className="product-badge">{badge}</span>
-        ) : (
-          <span className="product-badge featured">POPULAR</span>
+        ) : <span className="product-badge-spacer" />}
+        {onToggleWishlist && (
+          <button
+            type="button"
+            className={`wishlist-icon ${isWishlisted ? "active" : ""}`}
+            onClick={(e) => onToggleWishlist(e, p._id || p.id)}
+            title={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
+            aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          >
+            <FaHeart />
+          </button>
         )}
-        <button
-          type="button"
-          className={`wishlist-icon ${isWishlisted ? "active" : ""}`}
-          onClick={(e) => onToggleWishlist(e, p._id || p.id)}
-          title={isWishlisted ? "Remove from wishlist" : "Save to wishlist"}
-          aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
-        >
-          <FaHeart />
-        </button>
       </div>
 
-      <div className={`img-container ${isLifestyle ? "lifestyle-wrap" : "isolated-wrap"}`}>
+      <div className="img-container">
         <img
           src={imageSrc}
           alt={p.title}
-          className={isLifestyle ? "product-img-cover" : "product-img-contain"}
+          className="product-card-img"
+          loading="lazy"
           onError={(e) => {
             e.target.onerror = null;
             e.target.src = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=800";
@@ -163,46 +123,27 @@ const ProductCard = React.memo(({ p, badge, isWishlisted, onToggleWishlist, onAd
         />
       </div>
 
-      <div className="card-details">
-        <span className="brand-name">{p.category?.name || "ONECART EXCLUSIVE"}</span>
-        <h3 className="product-title" title={p.title}>{p.title}</h3>
+      <div className="card-stars-row" aria-label="5 stars rating">
+        <FaStar /> <FaStar /> <FaStar /> <FaStar /> <FaStar />
+      </div>
 
-        <div className="product-rating">
-          <span className="stars-row">
-            <FaStar /> <FaStar /> <FaStar /> <FaStar /> <FaStar />
-          </span>
-          <span className="rating-score">{p.rating || 4.9}</span>
-          <span className="review-count">({p.reviews?.length || 48})</span>
-        </div>
+      <h3 className="product-title" title={p.title}>{p.title}</h3>
 
-        <div className="price-row">
+      <div className="product-card-footer">
+        <div className="price-display-wrap">
           <span className="current-price">₹{(p.discountPrice || p.price || 999).toLocaleString()}</span>
           {p.discountPrice && p.price > p.discountPrice && (
             <del className="original-price">₹{p.price.toLocaleString()}</del>
           )}
-          {discountPct && (
-            <span className="discount-pct">{discountPct}% OFF</span>
-          )}
         </div>
-
-        <div className="product-card-actions">
-          <button 
-            type="button" 
-            className="add-to-cart-btn" 
-            onClick={(e) => onAddToCart(e, p)}
-            aria-label={`Add ${p.title} to cart`}
-          >
-            <FaShoppingCart size={13} /> <span>Add to Cart</span>
-          </button>
-          <button 
-            type="button" 
-            className="buy-now-btn" 
-            onClick={(e) => onBuyNow(e, p)}
-            aria-label={`Buy ${p.title} now`}
-          >
-            <FaBolt size={13} /> <span>Buy Now</span>
-          </button>
-        </div>
+        <button 
+          type="button" 
+          className="add-to-cart-btn" 
+          onClick={(e) => onAddToCart(e, p)}
+          aria-label={`Add ${p.title} to cart`}
+        >
+          Add to Cart
+        </button>
       </div>
     </div>
   );
@@ -237,30 +178,33 @@ const FlashSaleCountdown = React.memo(() => {
 
 export default function ShopHome() {
   const navigate = useNavigate();
-  const categoryScrollRef = useRef(null);
-
-  const scrollCategories = (direction) => {
-    if (categoryScrollRef.current) {
-      const distance = direction === "left" ? -340 : 340;
-      categoryScrollRef.current.scrollBy({ left: distance, behavior: "smooth" });
-    }
-  };
+  const syncCart = useCartStore((state) => state.syncCart);
 
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [brands, setBrands] = useState([]);
-  const [activeTab, setActiveTab] = useState("ALL");
-  const [wishlist, setWishlist] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("wishlistIds") || "[]");
-    } catch {
-      return [];
-    }
-  });
+  const [wishlist, setWishlist] = useState([]);
 
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [newsletterEmail, setNewsletterEmail] = useState("");
   const [copiedCode, setCopiedCode] = useState(null);
+
+  // Dynamically map real backend categories into the Bento tiles (up to 5)
+  const bentoCategories = useMemo(() => {
+    const valid = Array.isArray(categories) ? categories.slice(0, 5) : [];
+    return valid.map((real) => ({
+      _id: real._id || real.id,
+      name: (real.name || "").toUpperCase(),
+      image: getCategoryImage(real),
+      fallbackImg: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=800",
+      isReal: true
+    }));
+  }, [categories]);
+
+  // Top 5 real backend products for Best Sellers showcase
+  const bestSellerProducts = useMemo(() => {
+    return Array.isArray(products) ? products.slice(0, 5) : [];
+  }, [products]);
 
   const handleCopyCode = (code) => {
     if (navigator.clipboard) {
@@ -271,9 +215,15 @@ export default function ShopHome() {
     setTimeout(() => setCopiedCode(null), 3000);
   };
 
-  const syncCart = useCartStore((state) => state.syncCart);
+  const handleBentoCategoryClick = useCallback((catItem) => {
+    if (catItem._id) {
+      navigate(`/products?category=${catItem._id}`);
+    } else {
+      navigate(`/products?search=${encodeURIComponent(catItem.name)}`);
+    }
+  }, [navigate]);
 
-  // Fetch categories, products, and brands dynamically from backend API
+  // Fetch categories, products, brands, and user wishlist dynamically from backend API
   useEffect(() => {
     api.post("/categories/list", { page: 1, size: 50 })
       .then((res) => {
@@ -299,21 +249,54 @@ export default function ShopHome() {
         setBrands(Array.isArray(fetched) ? fetched : []);
       })
       .catch(() => setBrands([]));
+
+    const token = localStorage.getItem("token");
+    const userId = localStorage.getItem("userId");
+    if (token && token !== "undefined" && token !== "null" && userId) {
+      api.post("/users/profile", { userId })
+        .then((res) => {
+          const wishlistRaw = res.data?.data?.wishlist || [];
+          const ids = wishlistRaw
+            .map((w) => (typeof w === "string" ? w : w._id || w.product?._id))
+            .filter(Boolean);
+          setWishlist(ids);
+          localStorage.setItem("wishlistIds", JSON.stringify(ids));
+          window.dispatchEvent(new Event("wishlistUpdated"));
+        })
+        .catch(() => setWishlist([]));
+    }
   }, []);
 
-  const toggleWishlist = useCallback((e, id) => {
+  const toggleWishlist = useCallback(async (e, id) => {
     e.stopPropagation();
-    setWishlist((prev) => {
-      const updated = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      try {
-        localStorage.setItem("wishlistIds", JSON.stringify(updated));
-        window.dispatchEvent(new Event("storage"));
-      } catch (err) {
-        console.error(err);
-      }
-      return updated;
-    });
-  }, []);
+    const token = localStorage.getItem("token");
+    const userId = localStorage.getItem("userId");
+    if (!token || token === "undefined" || !userId) {
+      message.warning("Please sign in to manage your wishlist");
+      navigate("/login");
+      return;
+    }
+
+    const currentlyWishlisted = wishlist.includes(id);
+    try {
+      await api.post("/users/wishlist", {
+        userId,
+        productId: id,
+        value: !currentlyWishlisted,
+      });
+
+      const updated = currentlyWishlisted
+        ? wishlist.filter((x) => x !== id)
+        : [...wishlist, id];
+      setWishlist(updated);
+      localStorage.setItem("wishlistIds", JSON.stringify(updated));
+      window.dispatchEvent(new Event("wishlistUpdated"));
+      message.success(currentlyWishlisted ? "Removed from wishlist" : "Added to wishlist ❤️");
+    } catch (err) {
+      console.error(err);
+      message.error("Unable to update wishlist");
+    }
+  }, [wishlist, navigate]);
 
   const handleAddToCart = useCallback(async (e, p) => {
     e.stopPropagation();
@@ -366,208 +349,137 @@ export default function ShopHome() {
     }
   };
 
-  // Filter products by tab
-  const filteredProducts = products.filter((p) => {
-    if (activeTab === "ALL") return true;
-    const catName = (p.category?.name || "").toLowerCase();
-    const catSlug = (p.category?.slug || "").toLowerCase();
-    if (activeTab === "ELECTRONICS") return catName.includes("elect") || catSlug.includes("elect");
-    if (activeTab === "FASHION") return catName.includes("fash") || catSlug.includes("fash");
-    if (activeTab === "HOME") return catName.includes("home") || catSlug.includes("home");
-    if (activeTab === "BEAUTY") return catName.includes("beauty") || catSlug.includes("beauty");
-    if (activeTab === "SPORTS") return catName.includes("sport") || catSlug.includes("sport") || catName.includes("fit");
-    if (activeTab === "WATCHES") return catName.includes("watch") || catSlug.includes("watch");
-    if (activeTab === "BOOKS") return catName.includes("book") || catSlug.includes("book") || catName.includes("station");
-    if (activeTab === "TOYS") return catName.includes("toy") || catSlug.includes("toy") || catName.includes("baby");
-    if (activeTab === "GOURMET") return catName.includes("gourmet") || catSlug.includes("gourmet") || catName.includes("grocer");
-    if (activeTab === "AUTO") return catName.includes("auto") || catSlug.includes("auto");
-    return true;
-  });
-
-
   return (
     <>
-      {/* 1. HERO SHOWCASE - EXACT MATCH TO REFERENCE DESIGN */}
-      <section className="shop-ref-hero" id="hero-showcase">
-        <div className="hero-ref-container">
-          {/* Left Column: Pure Typography, Clean CTAs & Trust Perks */}
-          <div className="hero-ref-content">
-            <div className="hero-ref-badge">
-              <span className="hero-badge-pulse" aria-hidden="true">
-                <span className="hero-badge-pulse-ring" />
-                <span className="hero-badge-pulse-core" />
-              </span>
-              <span>NEW SEASON COLLECTION</span>
-              <span className="hero-badge-sparkle" aria-hidden="true">✨</span>
-            </div>
-
-            <h1 className="hero-ref-title">
-              Style Your <br />
-              <span className="hero-ref-highlight">Everyday</span>
-            </h1>
-
-            <div className="hero-ref-subtitle">
-              <span className="hero-ref-subtitle-lead">
-                Discover the latest trends in fashion, electronics, home &amp; more.
-              </span>
-              <div className="hero-ref-subtitle-accent">
-                <span className="hero-subtitle-dot" aria-hidden="true" />
-                <span>Premium quality</span>
-                <span className="hero-subtitle-sep">•</span>
-                <span>Unbeatable prices</span>
-              </div>
-            </div>
-
-            <div className="hero-ref-btn-row">
+      {/* 1. HERO SHOWCASE - BESPOKE BENTO CATEGORY GRID */}
+      <section className="bento-hero-section" id="hero-showcase">
+        <div className="bento-hero-grid">
+          {/* Left Split Card (Midnight Navy + Editorial Model) */}
+          <div className="bento-hero-main-card">
+            <div className="bento-hero-dark-pane">
+              <h1 className="bento-hero-headline">
+                ELEVATE YOUR<br />EVERYDAY.
+              </h1>
+              <p className="bento-hero-subtext">
+                Curated essentials designed for modern living. Timeless style, uncompromising quality.
+              </p>
               <button
                 type="button"
+                className="bento-hero-btn"
                 onClick={() => navigate("/products")}
-                className="hero-ref-btn-primary"
-                id="hero-shop-now-btn"
+                id="hero-explore-collection-btn"
               >
-                <span>Shop Now</span>
-                <FaArrowRight className="hero-btn-arrow" size={13} />
+                EXPLORE COLLECTION
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const el = document.getElementById("categories-showcase-section");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                  else navigate("/category");
+            </div>
+            <div className="bento-hero-model-pane">
+              <img
+                src="https://images.unsplash.com/photo-1581044777550-4cfa60707c03?q=80&w=1200"
+                alt="Curated Editorial Essentials"
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=1200";
                 }}
-                className="hero-ref-btn-secondary"
-                id="hero-explore-categories-btn"
-              >
-                Explore Categories
-              </button>
-            </div>
-
-            {/* Inline Trust Line matching reference */}
-            <div className="hero-ref-trust-row">
-              <div className="hero-ref-trust-item">
-                <div className="hero-ref-trust-icon"><FaShippingFast size={14} /></div>
-                <div className="hero-ref-trust-text">
-                  <strong>Free Express Delivery</strong>
-                  <small>On orders above ₹499</small>
-                </div>
-              </div>
-
-              <div className="hero-ref-trust-item">
-                <div className="hero-ref-trust-icon"><FaShieldAlt size={14} /></div>
-                <div className="hero-ref-trust-text">
-                  <strong>100% Genuine</strong>
-                  <small>Brand New Products</small>
-                </div>
-              </div>
-
-              <div className="hero-ref-trust-item">
-                <div className="hero-ref-trust-icon"><FaUndoAlt size={13} /></div>
-                <div className="hero-ref-trust-text">
-                  <strong>7-Day Returns</strong>
-                  <small>Hassle Free</small>
-                </div>
-              </div>
+              />
             </div>
           </div>
 
-          {/* Vertical Slider Navigation Dots on Right Edge */}
-          <div className="hero-ref-slider-dots" aria-hidden="true">
-            <span className="hero-ref-dot active" />
-            <span className="hero-ref-dot" />
-            <span className="hero-ref-dot" />
-            <span className="hero-ref-dot" />
-          </div>
-
-          {/* Floating Product Badge on Bottom-Right */}
-          <div
-            className="hero-ref-floating-card"
-            onClick={() => navigate("/products?search=headphones")}
-            tabIndex={0}
-            role="button"
-            aria-label="Shop Premium Headphones"
-          >
-            <div className="hero-ref-floating-thumb">
-              <img src={heroHeadphonesImg} alt="Premium Headphones" />
-            </div>
-            <div className="hero-ref-floating-info">
-              <strong>Premium Headphones</strong>
-              <small>Crystal Clear Sound</small>
-              <span className="hero-ref-floating-cta">
-                Shop Now <FaArrowRight size={10} />
-              </span>
-            </div>
+          {/* Right Bento Category Grid (3 Columns x 2 Rows) */}
+          <div className="bento-category-grid">
+            {bentoCategories.map((catItem, idx) => {
+              const gridPositions = [
+                { gridColumn: "1", gridRow: "1 / 3", tall: true },
+                { gridColumn: "2", gridRow: "1", tall: false },
+                { gridColumn: "3", gridRow: "1", tall: false },
+                { gridColumn: "2", gridRow: "2", tall: false },
+                { gridColumn: "3", gridRow: "2", tall: false },
+              ];
+              const pos = gridPositions[idx] || {};
+              return (
+                <div
+                  key={catItem._id || idx}
+                  className={`bento-cat-tile ${pos.tall ? "tall" : ""}`}
+                  style={{ gridColumn: pos.gridColumn, gridRow: pos.gridRow }}
+                  onClick={() => handleBentoCategoryClick(catItem)}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Shop ${catItem.name}`}
+                >
+                  <img
+                    src={catItem.image}
+                    alt={catItem.name}
+                    loading="lazy"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = catItem.fallbackImg;
+                    }}
+                  />
+                  <div className="bento-cat-overlay">
+                    <span className="bento-cat-title">{catItem.name}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* 2. MEESHO-STYLE TRUST STRIP & ARCH CATEGORIES (DYNAMIC FROM BACKEND) */}
-      <section className="meesho-categories-section" id="categories-showcase-section">
-        <div className="meesho-categories-container">
-          {/* Trust Strip directly matching reference */}
-          <div className="meesho-trust-strip">
-            <div className="meesho-trust-item">
-              <span className="meesho-trust-icon">📦</span>
-              <span className="meesho-trust-text">7 Days Easy Return</span>
-            </div>
-            <div className="meesho-trust-divider" />
-            <div className="meesho-trust-item">
-              <span className="meesho-trust-icon">💵</span>
-              <span className="meesho-trust-text">Cash on Delivery</span>
-            </div>
-            <div className="meesho-trust-divider" />
-            <div className="meesho-trust-item">
-              <span className="meesho-trust-icon">🛍️</span>
-              <span className="meesho-trust-text">Lowest Prices</span>
-            </div>
-          </div>
+      {/* 2. BEST SELLERS SECTION (FROM BACKEND PRODUCTS) */}
+      <section className="bestsellers-section" id="bestsellers-showcase">
+        <div className="bestsellers-header">
+          <h2 className="bestsellers-heading">BEST SELLERS</h2>
+        </div>
 
-          {/* Arched Category Cards from Backend */}
-          <div className="meesho-categories-wrapper">
-            {categories.length > 7 && (
-              <button
-                type="button"
-                className="meesho-category-arrow left"
-                onClick={() => scrollCategories("left")}
-                aria-label="Previous categories"
-              >
-                <FaChevronLeft size={13} />
-              </button>
-            )}
-
-            <div className="meesho-categories-row" ref={categoryScrollRef}>
-              {categories.map((cat, i) => (
+        <div className="bestsellers-grid">
+          {bestSellerProducts.length === 0 ? (
+            <p style={{ color: "#64748b", padding: "16px 0" }}>Loading products from catalog...</p>
+          ) : (
+            bestSellerProducts.map((item) => {
+              const itemPrice = item.discountPrice ?? item.price ?? 0;
+              return (
                 <div
-                  className="meesho-category-card"
-                  key={cat._id || cat.id || i}
-                  onClick={() => navigate(`/products?category=${cat._id || cat.id}`)}
+                  className="bestseller-card"
+                  key={item._id}
+                  onClick={() => navigate(`/products/${item._id}`)}
                   tabIndex={0}
                   role="button"
-                  aria-label={`Shop ${cat.name}`}
+                  aria-label={`View ${item.title}`}
                 >
-                  <div className="meesho-category-arch">
+                  <div className="bestseller-img-wrap">
                     <img
-                      src={cat.image || "https://images.unsplash.com/photo-1546868871-7041f2a55e12?q=80&w=400"}
-                      alt={cat.name}
-                      className="meesho-category-img"
+                      src={getProductImage(item)}
+                      alt={item.title}
                       loading="lazy"
+                      onError={(e) => {
+                        e.target.onerror = null;
+                        e.target.src = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=600";
+                      }}
                     />
                   </div>
-                  <span className="meesho-category-name">{cat.name}</span>
-                </div>
-              ))}
-            </div>
 
-            {categories.length > 7 && (
-              <button
-                type="button"
-                className="meesho-category-arrow right"
-                onClick={() => scrollCategories("right")}
-                aria-label="Next categories"
-              >
-                <FaChevronRight size={13} />
-              </button>
-            )}
-          </div>
+                  <div className="bestseller-stars" aria-label="Product rating">
+                    <FaStar /> <FaStar /> <FaStar /> <FaStar /> <FaStar />
+                  </div>
+
+                  <h3 className="bestseller-title" title={item.title}>
+                    {item.title}
+                  </h3>
+
+                  <div className="bestseller-footer">
+                    <span className="bestseller-price">₹{itemPrice.toLocaleString()}</span>
+                    <button
+                      type="button"
+                      className="bestseller-add-btn"
+                      onClick={(e) => handleAddToCart(e, item)}
+                      aria-label={`Add ${item.title} to cart`}
+                    >
+                      Add to Cart
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </section>
 
@@ -648,10 +560,10 @@ export default function ShopHome() {
           <div className="shop-vouchers-grid">
             <div
               className="shop-voucher-card voucher-card-royal"
-              onClick={() => handleCopyCode("ONECART500")}
+              onClick={() => handleCopyCode("ONEKART500")}
               tabIndex={0}
               role="button"
-              aria-label="Copy coupon code ONECART500"
+              aria-label="Copy coupon code ONEKART500"
             >
               <div className="voucher-decor-shape" />
               <div className="voucher-chip">TECH & AUDIO</div>
@@ -660,9 +572,9 @@ export default function ShopHome() {
                 <p className="voucher-detail">Instant flat discount on flagship electronics & audio above ₹4,999</p>
               </div>
               <div className="voucher-footer">
-                <span className="voucher-code-pill">CODE: ONECART500</span>
+                <span className="voucher-code-pill">CODE: ONEKART500</span>
                 <span className="voucher-action-btn">
-                  {copiedCode === "ONECART500" ? <><FaCheck /> Copied! ✓</> : <><FaCopy /> Copy Code</>}
+                  {copiedCode === "ONEKART500" ? <><FaCheck /> Copied! ✓</> : <><FaCopy /> Copy Code</>}
                 </span>
               </div>
             </div>
@@ -734,78 +646,8 @@ export default function ShopHome() {
           </button>
         </div>
 
-        {/* Filter Tabs */}
-        <div className="filter-tabs-wrapper">
-          <button
-            className={`filter-pill-tab ${activeTab === "ALL" ? "active" : ""}`}
-            onClick={() => setActiveTab("ALL")}
-          >
-            🔥 All
-          </button>
-          <button
-            className={`filter-pill-tab ${activeTab === "ELECTRONICS" ? "active" : ""}`}
-            onClick={() => setActiveTab("ELECTRONICS")}
-          >
-            📱 Electronics
-          </button>
-          <button
-            className={`filter-pill-tab ${activeTab === "FASHION" ? "active" : ""}`}
-            onClick={() => setActiveTab("FASHION")}
-          >
-            👗 Fashion
-          </button>
-          <button
-            className={`filter-pill-tab ${activeTab === "HOME" ? "active" : ""}`}
-            onClick={() => setActiveTab("HOME")}
-          >
-            🏠 Home & Kitchen
-          </button>
-          <button
-            className={`filter-pill-tab ${activeTab === "BEAUTY" ? "active" : ""}`}
-            onClick={() => setActiveTab("BEAUTY")}
-          >
-            💄 Beauty
-          </button>
-          <button
-            className={`filter-pill-tab ${activeTab === "SPORTS" ? "active" : ""}`}
-            onClick={() => setActiveTab("SPORTS")}
-          >
-            🏋️ Sports & Gym
-          </button>
-          <button
-            className={`filter-pill-tab ${activeTab === "WATCHES" ? "active" : ""}`}
-            onClick={() => setActiveTab("WATCHES")}
-          >
-            ⌚ Luxury Watches
-          </button>
-          <button
-            className={`filter-pill-tab ${activeTab === "BOOKS" ? "active" : ""}`}
-            onClick={() => setActiveTab("BOOKS")}
-          >
-            📚 Books & Pens
-          </button>
-          <button
-            className={`filter-pill-tab ${activeTab === "TOYS" ? "active" : ""}`}
-            onClick={() => setActiveTab("TOYS")}
-          >
-            🧸 Toys & Baby
-          </button>
-          <button
-            className={`filter-pill-tab ${activeTab === "GOURMET" ? "active" : ""}`}
-            onClick={() => setActiveTab("GOURMET")}
-          >
-            ☕ Gourmet & Grocery
-          </button>
-          <button
-            className={`filter-pill-tab ${activeTab === "AUTO" ? "active" : ""}`}
-            onClick={() => setActiveTab("AUTO")}
-          >
-            🚗 Automotive
-          </button>
-        </div>
-
         <div className="product-grid">
-          {filteredProducts.slice(0, 10).map((p) => (
+          {products.slice(0, 10).map((p) => (
             <ProductCard 
               key={p._id || p.id} 
               p={p} 
@@ -839,59 +681,59 @@ export default function ShopHome() {
         {/* 8 Brand Showcase Cards (4 cols x 2 rows on desktop) */}
         {/* Brand Showcase Cards */}
         <div className="brand-cards-grid">
-          {(brands.length > 0 ? brands : showcaseBrands).map((brand, i) => (
-            <div
-              className="brand-showcase-card"
-              key={brand._id || i}
-              onClick={() => navigate(brand._id ? `/products?brand=${brand._id}` : `/products?search=${brand.search || brand.name}`)}
-              title={`Explore ${brand.name} collection`}
-            >
-              <div className="brand-card-info">
-                <div className="brand-logo-slot">
-                  {brand.logo ? (
-                    typeof brand.logo === "string" ? (
+          {brands.length === 0 ? (
+            <p style={{ color: "#64748b", padding: "12px 0" }}>No brands available.</p>
+          ) : (
+            brands.map((brand, i) => (
+              <div
+                className="brand-showcase-card"
+                key={brand._id || i}
+                onClick={() => navigate(`/products?brand=${brand._id}`)}
+                title={`Explore ${brand.name} collection`}
+              >
+                <div className="brand-card-info">
+                  <div className="brand-logo-slot">
+                    {brand.logo ? (
                       <img src={brand.logo} alt={`${brand.name} logo`} className="brand-logo-img" />
                     ) : (
-                      brand.logo
-                    )
-                  ) : (
-                    <span style={{ fontWeight: 800, fontSize: "16px", color: "#245bdb" }}>
-                      {brand.name?.slice(0, 2)?.toUpperCase()}
-                    </span>
-                  )}
-                </div>
-                <div className="brand-text-block">
-                  <h3 className="brand-name-title">{brand.name}</h3>
-                  <p className="brand-category-tag" title={brand.category || brand.description || "Official Brand"}>
-                    {brand.category || brand.description || "Official Brand"}
-                  </p>
-                  <span className="brand-item-count">{brand.count || "Verified Partner"}</span>
-                </div>
-              </div>
-
-              <div className="brand-card-visual">
-                <div 
-                  className="brand-backdrop-circle" 
-                  style={{ background: brand.bgTint || 'rgba(239, 246, 255, 0.85)' }} 
-                />
-                {brand.productImg ? (
-                  <img 
-                    src={brand.productImg} 
-                    alt={`${brand.name} flagship`} 
-                    className="brand-product-img" 
-                    loading="lazy"
-                  />
-                ) : (
-                  <div style={{ width: 60, height: 60, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "28px" }}>
-                    🏷️
+                      <span style={{ fontWeight: 800, fontSize: "16px", color: "#245bdb" }}>
+                        {brand.name?.slice(0, 2)?.toUpperCase()}
+                      </span>
+                    )}
                   </div>
-                )}
-                <div className="brand-arrow-circle" aria-hidden="true">
-                  <FaArrowRight size={11} />
+                  <div className="brand-text-block">
+                    <h3 className="brand-name-title">{brand.name}</h3>
+                    <p className="brand-category-tag" title={brand.description || brand.website || "Official Brand"}>
+                      {brand.description || brand.website || "Official Brand"}
+                    </p>
+                    <span className="brand-item-count">Verified Partner</span>
+                  </div>
+                </div>
+
+                <div className="brand-card-visual">
+                  <div
+                    className="brand-backdrop-circle"
+                    style={{ background: "rgba(239, 246, 255, 0.85)" }}
+                  />
+                  {brand.logo ? (
+                    <img
+                      src={brand.logo}
+                      alt={`${brand.name} showcase`}
+                      className="brand-product-img"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div style={{ width: 60, height: 60, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "28px" }}>
+                      🏷️
+                    </div>
+                  )}
+                  <div className="brand-arrow-circle" aria-hidden="true">
+                    <FaArrowRight size={11} />
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
 
         {/* Brand Authenticity & Trust Banner */}
@@ -921,6 +763,10 @@ export default function ShopHome() {
               src="/images/brand_showcase_banner.jpg" 
               alt="Official Flagship Devices and Apparel" 
               className="brand-guarantee-img"
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = "https://images.unsplash.com/photo-1550009158-9ebf69173e03?q=80&w=1200";
+              }}
             />
           </div>
         </div>
@@ -929,11 +775,12 @@ export default function ShopHome() {
       {/* 9. PROMOTIONAL FULL BANNER */}
       <section className="promo-banner-full">
         <img
-          src="https://images.unsplash.com/photo-1555529771-835f59fc5efe?q=80&w=2070"
+          src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?q=80&w=2000"
           alt="Promotional Showcase"
+          className="promo-banner-backdrop-img"
         />
         <div className="promo-banner-content">
-          <h2>Upgrade Your Lifestyle Today.</h2>
+          <h2>Elevate Your Lifestyle Today.</h2>
           <p>Join over 500,000 smart shoppers discovering top-tier essentials with verified fast delivery.</p>
           <button onClick={() => navigate("/products")}>Start Shopping Now →</button>
         </div>
@@ -960,60 +807,27 @@ export default function ShopHome() {
         </div>
       </section>
 
-      {/* 13. MEGA FOOTER */}
-      <footer className="mega-footer">
-        <div className="footer-grid">
-          <div className="footer-col">
-            <h3 style={{ fontSize: '20px', letterSpacing: '-0.5px' }}>🛍️ OneCart</h3>
-            <p>OneCart is your premier destination for electronics, fashion, smart living, and gourmet essentials with rapid dispatch and guaranteed authentic products.</p>
-            <p style={{ marginTop: '12px', color: '#64748b' }}>📍 Registered HQ: Mumbai, India</p>
-          </div>
-          <div className="footer-col">
-            <h3>CUSTOMER CARE</h3>
-            <p onClick={() => navigate("/profile")}>Help Center</p>
-            <p onClick={() => navigate("/my-orders")}>Track Your Order</p>
-            <p>Shipping Policy</p>
-            <p>Returns & Refunds</p>
-            <p>Report an Issue</p>
-          </div>
-          <div className="footer-col">
-            <h3>SHOPPING</h3>
-            <p onClick={() => navigate("/products")}>All Products</p>
-            <p onClick={() => navigate("/products?sort=new")}>New Arrivals</p>
-            <p onClick={() => navigate("/products?sort=bestseller")}>Bestsellers</p>
-            <p onClick={() => navigate("/brands")}>Brand Directory</p>
-            <p onClick={() => navigate("/wishlist")}>Your Wishlist</p>
-          </div>
-          <div className="footer-col">
-            <h3>POLICIES</h3>
-            <p>Privacy Policy</p>
-            <p>Terms of Service</p>
-            <p>Security & Encryption</p>
-            <p>Authenticity Guarantee</p>
-            <p>Cookie Settings</p>
-          </div>
-          <div className="footer-col">
-            <h3>CONNECT</h3>
-            <p>Instagram: @onecart</p>
-            <p>Twitter: @onecart_in</p>
-            <p>LinkedIn: OneCart Commerce</p>
-            <p>YouTube: OneCart Unboxing</p>
-            <p>Careers: Join Our Team</p>
-          </div>
-        </div>
+      {/* FLOATING SEARCH BUTTON */}
+      <button
+        type="button"
+        className="floating-search-btn"
+        onClick={() => {
+          const searchInput = document.querySelector(".navbar-search-input") || document.querySelector("input[type='search']") || document.querySelector("input[placeholder*='search' i]");
+          if (searchInput) {
+            searchInput.scrollIntoView({ behavior: "smooth" });
+            searchInput.focus();
+          } else {
+            navigate("/products");
+          }
+        }}
+        aria-label="Search catalog"
+        title="Quick search catalog"
+      >
+        <FaSearch size={16} />
+      </button>
 
-        <div className="footer-bottom">
-          <p>© 2026 OneCart E-Commerce Platforms Inc. All Rights Reserved.</p>
-          <div className="payment-methods">
-            <span>UPI Instant</span>
-            <span>Visa</span>
-            <span>Mastercard</span>
-            <span>RuPay</span>
-            <span>Net Banking</span>
-            <span className="secure-badge">🔒 256-Bit SSL Encrypted</span>
-          </div>
-        </div>
-      </footer>
+      {/* 13. MEGA FOOTER */}
+      <Footer />
     </>
   );
 }

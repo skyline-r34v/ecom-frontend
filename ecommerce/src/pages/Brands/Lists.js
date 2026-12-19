@@ -35,7 +35,7 @@ export default function BrandList() {
     if (!window.confirm("Delete this brand?")) return;
 
     try {
-      await api.delete(`/brands/delete/${id}`);
+      await api.post("/brands/delete", { id });
       setBrands((prev) => prev.filter((b) => b._id !== id));
     } catch {
       alert("Delete failed");
@@ -62,7 +62,7 @@ export default function BrandList() {
                 <span className="brand-count-badge">{brands.length} Brands</span>
               </h1>
               <p className="brand-subtitle">
-                Official verified manufacturers and authorized distributors on OneCart.
+                Official verified manufacturers and authorized distributors on OneKart.
               </p>
             </div>
             <button

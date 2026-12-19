@@ -148,45 +148,6 @@ export default function ProductExcelUpload({ categories = [], brands = [], onUpl
         const count = res.data.insertedCount || validRows.length;
         message.success(`🎉 Successfully imported ${count} products to your store!`);
 
-        // Cache products locally so they immediately appear in catalog
-        try {
-          const existing = JSON.parse(localStorage.getItem("importedProducts") || "[]");
-          const newProducts = validRows.map((r, i) => {
-            const matchedCat = categories.find(
-              (c) => c.name?.toLowerCase() === r.category?.toLowerCase() || c._id === r.category
-            );
-            const matchedBrand = brands.find(
-              (b) => b.name?.toLowerCase() === r.brand?.toLowerCase() || b._id === r.brand
-            );
-
-            return {
-              _id: `excel_prod_${Date.now()}_${i}`,
-              title: r.title,
-              price: Number(r.price),
-              discountPrice: Number(r.discountPrice || r.price),
-              stock: Number(r.stock || 10),
-              description: r.description,
-              thumbnail: r.imagePreviewUrl || r.thumbnailUrl || "",
-              images: r.thumbnailUrl ? [r.thumbnailUrl] : [],
-              category: {
-                _id: matchedCat?._id || "general-cat",
-                name: matchedCat?.name || r.category || "General",
-              },
-              brand: {
-                _id: matchedBrand?._id || "onecart-brand",
-                name: matchedBrand?.name || r.brand || "OneCart",
-              },
-              rating: 4.8,
-              numReviews: 14,
-              createdAt: new Date().toISOString(),
-            };
-          });
-
-          localStorage.setItem("importedProducts", JSON.stringify([...newProducts, ...existing]));
-        } catch (storageErr) {
-          console.warn("Storage sync warning:", storageErr);
-        }
-
         if (onUploadSuccess) {
           setTimeout(onUploadSuccess, 1000);
         }

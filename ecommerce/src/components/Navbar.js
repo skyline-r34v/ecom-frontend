@@ -20,65 +20,15 @@ import {
   FaPlusCircle
 } from "react-icons/fa";
 import useCartStore from "../pages/Profile/cartStore";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import api from "../api";
 import useAppStore from "../store/appStore";
 import "../styles/navbar.css";
-
-// Dynamic Category Dropdown — Strictly based on real backend categories (NO mock categories)
-const getCategoryDropdown = (cat, allCategories = []) => {
-  const catName = typeof cat === "string" ? cat : (cat?.name || "Category");
-  const catId = typeof cat === "object" ? cat?._id : null;
-
-  // Real child subcategories from backend data (where parentCategory matches this category)
-  const childCategories = Array.isArray(allCategories)
-    ? allCategories.filter((c) => c && c.parentCategory && String(c.parentCategory) === String(catId))
-    : [];
-
-  const columns = [];
-
-  // Column 1: Real Subcategories from backend (if any exist)
-  if (childCategories.length > 0) {
-    columns.push({
-      title: `${catName} Subcategories`,
-      items: childCategories.map((c) => ({
-        label: c.name,
-        action: `/products?category=${c._id}`,
-      })),
-    });
-  }
-
-  // Column 2: Direct Category Links
-  columns.push({
-    title: `Explore ${catName}`,
-    items: [
-      { label: `All ${catName} Products`, action: catId ? `/products?category=${catId}` : `/products?search=${encodeURIComponent(catName)}` },
-      { label: `Featured ${catName}`, action: catId ? `/products?category=${catId}&featured=true` : `/products?search=${encodeURIComponent(catName)}` },
-      { label: `Best Sellers in ${catName}`, action: catId ? `/products?category=${catId}&sort=bestselling` : `/products?search=${encodeURIComponent(catName)}` },
-      { label: `New Arrivals`, action: catId ? `/products?category=${catId}&sort=newest` : `/products?search=${encodeURIComponent(catName)}` },
-    ],
-  });
-
-  // Column 3: Price Ranges
-  columns.push({
-    title: "Price Ranges",
-    items: [
-      { label: "Under ₹499", action: `/products?category=${catId || ""}&maxPrice=499` },
-      { label: "Under ₹999", action: `/products?category=${catId || ""}&maxPrice=999` },
-      { label: "Under ₹1,999", action: `/products?category=${catId || ""}&maxPrice=1999` },
-      { label: "Special Offers", action: `/products?category=${catId || ""}&discount=true` },
-    ],
-  });
-
-  return { columns };
-};
 
 export default function Navbar() {
   const appMode = useAppStore((state) => state.appMode);
   const setAppMode = useAppStore((state) => state.setAppMode);
   const navigate = useNavigate();
-  const location = useLocation();
-  const isHome = location.pathname === "/";
 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState(() => localStorage.getItem("name") || "");
@@ -88,20 +38,10 @@ export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isSticky, setIsSticky] = useState(false);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [locationSearch, setLocationSearch] = useState("");
   const [isAccountDropdownOpen, setIsAccountDropdownOpen] = useState(false);
-
-  // Categories from backend (cached to prevent flicker)
-  const [navCategories, setNavCategories] = useState(() => {
-    try {
-      const cached = JSON.parse(localStorage.getItem("cachedNavCategories") || "[]");
-      return Array.isArray(cached) && cached.length > 0 ? cached : [];
-    } catch {
-      return [];
-    }
-  });
-  const [activeNavCategory, setActiveNavCategory] = useState(null);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const closeTimeoutRef = useRef(null);
   const accountCloseTimeoutRef = useRef(null);
 
   // Zustand
@@ -112,28 +52,51 @@ export default function Navbar() {
   const cartCount = products.reduce((sum, item) => sum + (item.quantity || 0), 0);
   const cartTotal = products.reduce((sum, item) => sum + (item.discountPrice ?? item.price ?? 0) * (item.quantity || 0), 0);
 
-  // Wishlist count — synced from localStorage
-  const [wishlistCount, setWishlistCount] = useState(() => {
-    try {
-      const ids = JSON.parse(localStorage.getItem("wishlistIds") || "[]");
-      return Array.isArray(ids) ? ids.length : 0;
-    } catch { return 0; }
-  });
+  const [wishlistCount, setWishlistCount] = useState(0);
 
-  // Keep wishlistCount in sync whenever Products.js updates localStorage
+  const fetchUserProfileData = async () => {
+    const token = localStorage.getItem("token");
+    const userId = localStorage.getItem("userId");
+    if (!token || token === "undefined" || token === "null" || !userId) {
+      setSavedAddresses([]);
+      setSelectedLocation(null);
+      setWishlistCount(0);
+      return;
+    }
+
+    try {
+      const res = await api.post("/users/profile", { userId });
+      const userData = res.data?.data;
+      if (userData) {
+        const addrs = Array.isArray(userData.addresses) ? userData.addresses : [];
+        setSavedAddresses(addrs);
+        const defAddr = addrs.find((a) => a.isDefault) || addrs[0] || null;
+        setSelectedLocation(defAddr);
+
+        const wl = Array.isArray(userData.wishlist) ? userData.wishlist : [];
+        setWishlistCount(wl.length);
+        const ids = wl.map((w) => (typeof w === "string" ? w : w._id || w.product?._id)).filter(Boolean);
+        localStorage.setItem("wishlistIds", JSON.stringify(ids));
+      }
+    } catch (err) {
+      console.error("Navbar profile fetch error:", err);
+    }
+  };
+
   useEffect(() => {
-    const syncWishlist = () => {
+    const syncWishlistFromStorage = () => {
       try {
         const ids = JSON.parse(localStorage.getItem("wishlistIds") || "[]");
         setWishlistCount(Array.isArray(ids) ? ids.length : 0);
-      } catch { setWishlistCount(0); }
+      } catch {
+        setWishlistCount(0);
+      }
     };
-    window.addEventListener("storage", syncWishlist);
-    // Also poll every second to catch same-tab updates
-    const interval = setInterval(syncWishlist, 1000);
+    window.addEventListener("storage", syncWishlistFromStorage);
+    window.addEventListener("wishlistUpdated", syncWishlistFromStorage);
     return () => {
-      window.removeEventListener("storage", syncWishlist);
-      clearInterval(interval);
+      window.removeEventListener("storage", syncWishlistFromStorage);
+      window.removeEventListener("wishlistUpdated", syncWishlistFromStorage);
     };
   }, []);
 
@@ -178,11 +141,15 @@ export default function Navbar() {
       setUserRole(localStorage.getItem("role") || "");
       setUserEmail(localStorage.getItem("email") || "");
       fetchCartStore();
+      fetchUserProfileData();
     } else {
       setIsLoggedIn(false);
       setUserName("");
       setUserRole("");
       setUserEmail("");
+      setSavedAddresses([]);
+      setSelectedLocation(null);
+      setWishlistCount(0);
     }
   };
 
@@ -191,7 +158,6 @@ export default function Navbar() {
       .then((res) => {
         const fetched = res.data?.data || [];
         if (Array.isArray(fetched) && fetched.length > 0) {
-          setNavCategories(fetched);
           localStorage.setItem("cachedNavCategories", JSON.stringify(fetched));
         }
       })
@@ -206,14 +172,13 @@ export default function Navbar() {
     window.addEventListener("storage", syncAuthState);
     window.addEventListener("categoriesUpdated", fetchCategories);
 
-    // Fetch categories directly from backend API only
+    // Fetch categories to keep cachedNavCategories fresh
     fetchCategories();
 
     return () => {
       window.removeEventListener("roleChanged", syncAuthState);
       window.removeEventListener("storage", syncAuthState);
       window.removeEventListener("categoriesUpdated", fetchCategories);
-      if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
       if (accountCloseTimeoutRef.current) clearTimeout(accountCloseTimeoutRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -224,9 +189,6 @@ export default function Navbar() {
     if (accountCloseTimeoutRef.current) {
       clearTimeout(accountCloseTimeoutRef.current);
     }
-    // Immediately close and suppress category mega dropdown!
-    setIsDropdownOpen(false);
-    setActiveNavCategory(null);
     setIsAccountDropdownOpen(true);
   };
 
@@ -237,53 +199,6 @@ export default function Navbar() {
     accountCloseTimeoutRef.current = setTimeout(() => {
       setIsAccountDropdownOpen(false);
     }, 220);
-  };
-
-  // Category Tab Hover Handlers — Suppressed when interacting with Account
-  const handleNavTabMouseEnter = (cat) => {
-    if (isAccountDropdownOpen) return;
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-    }
-    setActiveNavCategory(cat);
-    setIsDropdownOpen(true);
-  };
-
-  const handleNavMouseLeave = () => {
-    closeTimeoutRef.current = setTimeout(() => {
-      setIsDropdownOpen(false);
-      setActiveNavCategory(null);
-    }, 180);
-  };
-
-  const handleDropdownMouseEnter = () => {
-    if (isAccountDropdownOpen) return;
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-    }
-    setIsDropdownOpen(true);
-  };
-
-  const handleSubItemClick = (subItem, parentCat) => {
-    setIsDropdownOpen(false);
-    setActiveNavCategory(null);
-    if (typeof subItem === "object" && subItem.action) {
-      navigate(subItem.action);
-    } else if (typeof subItem === "string") {
-      navigate(`/products?search=${encodeURIComponent(subItem)}`);
-    } else if (parentCat?._id) {
-      navigate(`/products?category=${parentCat._id}`);
-    }
-  };
-
-  const handleCategoryTabClick = (cat) => {
-    setIsDropdownOpen(false);
-    setActiveNavCategory(null);
-    if (cat?._id) {
-      navigate(`/products?category=${cat._id}`);
-    } else if (cat?.name) {
-      navigate(`/products?search=${encodeURIComponent(cat.name)}`);
-    }
   };
 
 
@@ -302,64 +217,106 @@ export default function Navbar() {
 
   return (
     <>
-      {/* 1. ANNOUNCEMENT BAR */}
+      {/* 1. ANNOUNCEMENT TOP STRIP */}
       <div className="announcement-bar">
-        <span className="announcement-nav-arrow">‹</span>
-        <span className="announcement-sparkle">✦</span>
-        <span>ONE-CART GRAND FESTIVAL: EXTRA 20% OFF ON CARDS | CODE: <strong>FESTIVE20</strong> | FREE EXPRESS DISPATCH TODAY!</span>
-        <span className="announcement-nav-arrow">›</span>
+        <div className="announcement-content">
+          <span className="announcement-tag">OneKart 2026</span>
+          <span className="announcement-text">
+            Complimentary express air shipping on orders above ₹499 • Use code <strong>ONEKART500</strong> for ₹500 off
+          </span>
+          <span className="announcement-sparkle">✦</span>
+        </div>
       </div>
 
-      <div className={`navbar-wrapper ${isSticky ? "sticky" : ""} ${isHome && !isSticky ? "transparent-nav" : ""}`}>
+      <div className={`navbar-wrapper ${isSticky ? "sticky" : ""}`}>
         <div className="navbar-capsule">
           {/* ==============================================================
               2. MAIN DESKTOP HEADER 
               ============================================================== */}
           <header className="main-header desktop-only">
             <div className="header-left">
-              <div className="navbar-brand-logo" onClick={() => navigate("/")}>
-                <div className="brand-icon-pill">🛍️</div>
+              <div className="navbar-brand-logo" onClick={() => navigate("/")} tabIndex={0} role="button" aria-label="Go to Home">
+                <div className="brand-monogram-badge">O</div>
                 <div className="brand-logo-text-group">
                   <span className="brand-logo-text">
-                    One<span className="brand-highlight">Cart</span><span className="brand-gold-spark">+</span>
+                    ONE<span className="brand-highlight">CART</span>
+                    <span className="brand-dot-accent" />
                   </span>
-                  <span className="brand-tagline">SHOP SMARTER</span>
+                  
                 </div>
               </div>
 
-              {/* LOCATION */}
-              <div className="nav-action-item location-item" onClick={() => setIsLocationModalOpen(true)}>
-                <FaMapMarkerAlt className="nav-icon location-icon" />
-                <div className="nav-action-text">
+              {/* SEGMENTED SWITCHER (SHOP / FOOD) */}
+              <div className="segmented-switcher-small" role="group" aria-label="Store Mode">
+                <button
+                  type="button"
+                  className={`switch-btn-small ${appMode === "SHOP" ? "active" : ""}`}
+                  onClick={() => {
+                    setAppMode("SHOP");
+                    navigate("/");
+                  }}
+                >
+                  Shop
+                </button>
+                <button
+                  type="button"
+                  className={`switch-btn-small ${appMode === "FOOD" ? "active" : ""}`}
+                  onClick={() => {
+                    setAppMode("FOOD");
+                    navigate("/");
+                  }}
+                >
+                  Food
+                </button>
+              </div>
+
+              {/* LOCATION PILL */}
+              <div className="nav-location-pill" onClick={() => setIsLocationModalOpen(true)} tabIndex={0} role="button" aria-label="Select delivery location">
+                <FaMapMarkerAlt className="location-pin-icon" size={13} />
+                <div className="nav-location-meta">
                   <small>Deliver to</small>
-                  <strong>Mumbai 400001 <FaChevronDown size={8} style={{ opacity: 0.7, marginLeft: 2 }} /></strong>
+                  <strong>
+                    {selectedLocation
+                      ? `${selectedLocation.city || selectedLocation.label || "Saved"} ${selectedLocation.postalCode || ""}`.trim()
+                      : "Select Location"}
+                  </strong>
                 </div>
+                <FaChevronDown size={8} className="chevron-mini" />
               </div>
             </div>
 
             <div className="header-center">
-              <form className="search-bar-container" onSubmit={handleSearch}>
-                <div className="search-dropdown">
-                  <span>All Categories</span>
-                  <FaChevronDown size={10} />
-                </div>
+              <form className="luxury-search-bar" onSubmit={handleSearch}>
+                <FaSearch className="search-lead-icon" size={14} />
                 <input
                   type="text"
-                  placeholder={appMode === "FOOD" ? "Search dishes, restaurants, cuisines..." : "Search 10,000+ products, top brands, deals..."}
+                  className="search-input-field navbar-search-input"
+                  placeholder={appMode === "FOOD" ? "Search gourmet cuisines, restaurants, dishes..." : "Search curated essentials, designer apparel, ceramics..."}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label="Search catalog"
                 />
-                <button type="submit" className="search-btn-amazon">
-                  <FaSearch />
+                {searchQuery && (
+                  <button type="button" className="search-clear-btn" onClick={() => setSearchQuery("")} aria-label="Clear search">
+                    <FaTimes size={10} />
+                  </button>
+                )}
+                <button type="submit" className="search-action-pill" aria-label="Submit search">
+                  <span>Search</span>
                 </button>
               </form>
             </div>
 
             <div className="header-right">
-              {/* LANGUAGE (Mock) */}
-              <div className="nav-action-item language-item">
-                <strong>EN <FaChevronDown size={10} /></strong>
-              </div>
+              {/* Direct Catalog Link */}
+              <button
+                type="button"
+                className="nav-catalog-btn"
+                onClick={() => navigate("/products")}
+                aria-label="Explore Catalog"
+              >
+                Catalog
+              </button>
 
               {/* UNIFIED ACCOUNT & LISTS WITH SEAMLESS MEGA-DROPDOWN */}
               <div
@@ -368,23 +325,23 @@ export default function Navbar() {
                 onMouseLeave={handleAccountMouseLeave}
               >
                 <div
-                  className="nav-action-text"
+                  className="nav-account-pill"
                   onClick={() => {
-                    if (!isLoggedIn) {
-                      navigate("/login");
-                    } else {
-                      navigate("/profile");
-                    }
+                    if (!isLoggedIn) navigate("/login");
+                    else navigate("/profile");
                   }}
+                  tabIndex={0}
+                  role="button"
+                  aria-label="Account Menu"
                 >
-                  <small>
-                    {isLoggedIn
-                      ? `Hello, ${(userName || "User").split(" ")[0]}`
-                      : "Hello, sign in"}
-                  </small>
-                  <strong>
-                    Account & Lists <FaChevronDown size={10} style={{ marginLeft: "2px" }} />
-                  </strong>
+                  <div className="nav-user-avatar-mini">
+                    {isLoggedIn ? (userName || userEmail || "U").charAt(0).toUpperCase() : <FaUser size={12} />}
+                  </div>
+                  <div className="nav-account-meta">
+                    <small>{isLoggedIn ? "Account" : "Sign in"}</small>
+                    <strong>{isLoggedIn ? (userName || "User").split(" ")[0] : "Join / Log in"}</strong>
+                  </div>
+                  <FaChevronDown size={8} className="chevron-mini" />
                 </div>
 
                 {isAccountDropdownOpen && (
@@ -482,7 +439,7 @@ export default function Navbar() {
                                   <small className="dropdown-item-sub">View & manage categories</small>
                                 </div>
                               </div>
-                              <div className="account-dropdown-item" onClick={() => { setIsAccountDropdownOpen(false); navigate("/create-product"); }}>
+                              <div className="account-dropdown-item" onClick={() => { setIsAccountDropdownOpen(false); navigate("/products/add"); }}>
                                 <FaShoppingBag className="dropdown-item-icon" style={{ color: "#2563eb" }} />
                                 <div className="dropdown-item-content">
                                   <span className="dropdown-item-title">Add Product</span>
@@ -583,146 +540,33 @@ export default function Navbar() {
               </div>
 
               {/* WISHLIST BUTTON */}
-              <div className="nav-action-item orders-item" onClick={() => navigate("/wishlist")} style={{ display: 'flex', alignItems: 'center', gap: '5px', position: 'relative' }}>
-                <div style={{ position: 'relative' }}>
-                  <FaHeart size={20} style={{ color: wishlistCount > 0 ? '#ef4444' : '#ef4444' }} />
-                  {wishlistCount > 0 && (
-                    <span style={{
-                      position: 'absolute', top: '-6px', right: '-8px',
-                      background: '#ef4444', color: '#fff',
-                      fontSize: '10px', fontWeight: 800,
-                      minWidth: '16px', height: '16px',
-                      borderRadius: '8px', display: 'flex',
-                      alignItems: 'center', justifyContent: 'center',
-                      padding: '0 3px'
-                    }}>{wishlistCount}</span>
-                  )}
-                </div>
-                <div className="nav-action-text">
-                  <small>Your</small>
-                  <strong>Wishlist</strong>
-                </div>
+              <div
+                className="nav-icon-circle-btn"
+                onClick={() => navigate("/wishlist")}
+                title="Your Wishlist"
+                role="button"
+                tabIndex={0}
+                aria-label="View Wishlist"
+              >
+                <FaHeart size={16} />
+                {wishlistCount > 0 && <span className="nav-pill-badge">{wishlistCount}</span>}
               </div>
 
-              {/* CART BUTTON */}
-              <div className="nav-action-item cart-trigger" onClick={() => setIsCartOpen(true)}>
-                <div className="cart-icon-wrapper-amazon">
-                  <span className="cart-count-amazon">{cartCount}</span>
-                  <FaShoppingCart className="nav-icon cart-icon" size={26} />
-                </div>
-                <strong className="cart-label">Cart</strong>
+              {/* LUXURY CART BUTTON */}
+              <div
+                className="nav-cart-luxury-btn"
+                onClick={() => setIsCartOpen(true)}
+                title="Shopping Cart"
+                role="button"
+                tabIndex={0}
+                aria-label="Open Shopping Cart"
+              >
+                <FaShoppingCart size={15} />
+                <span className="nav-cart-label">Cart</span>
+                <span className="nav-cart-badge">{cartCount}</span>
               </div>
             </div>
           </header>
-
-          {/* ==============================================================
-            2. SECONDARY NAVIGATION (DESKTOP - MEESHO STYLE)
-            ============================================================== */}
-          <nav
-            className="secondary-nav desktop-only meesho-nav-wrapper"
-            onMouseLeave={handleNavMouseLeave}
-          >
-            <div className="navbar-secondary-container">
-              {/* SEGMENTED SWITCHER (LEFT ALIGNED) */}
-              <div className="nav-item-left-align" style={{ marginRight: '14px', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                <div className="segmented-switcher-small">
-                  <button
-                    className={`switch-btn-small ${appMode === "SHOP" ? "active" : ""}`}
-                    onClick={() => {
-                      setAppMode("SHOP");
-                      navigate("/");
-                    }}
-                  >
-                    Shop
-                  </button>
-                  <button
-                    className={`switch-btn-small ${appMode === "FOOD" ? "active" : ""}`}
-                    onClick={() => {
-                      setAppMode("FOOD");
-                      navigate("/");
-                    }}
-                  >
-                    Food
-                  </button>
-                </div>
-              </div>
-
-              {appMode === "SHOP" ? (
-                <div
-                  className="meesho-nav-tabs"
-                  style={{ pointerEvents: isAccountDropdownOpen ? 'none' : 'auto' }}
-                >
-                  {navCategories.map((cat) => {
-                    const isActive = isDropdownOpen && (activeNavCategory?._id ? activeNavCategory._id === cat._id : activeNavCategory?.name === cat.name);
-                    return (
-                      <div
-                        key={cat._id || cat.name}
-                        className={`meesho-nav-tab ${isActive ? "active" : ""}`}
-                        onMouseEnter={() => handleNavTabMouseEnter(cat)}
-                        onClick={() => handleCategoryTabClick(cat)}
-                      >
-                        <span>{cat.name}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="meesho-nav-tabs">
-                  {["Pizza", "Burgers", "Biryani", "North Indian", "Chinese", "Healthy", "Desserts"].map((fItem) => (
-                    <div key={fItem} className="meesho-nav-tab" onClick={() => navigate(`/?food=${fItem.toLowerCase()}`)}>
-                      <span>{fItem}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* QUICK LINK TO TODAY'S DEALS */}
-              <div
-                className="meesho-nav-deals-btn"
-                onClick={() => {
-                  const dealsEl = document.getElementById("flash-sale-section");
-                  if (dealsEl) dealsEl.scrollIntoView({ behavior: "smooth" });
-                  else navigate("/products");
-                }}
-              >
-                <FaFire style={{ color: "#f5940bff", fontSize: "13px" }} />
-                <span>Deals</span>
-              </div>
-            </div>
-
-            {/* MEESHO MULTI-COLUMN MEGA MENU DROPDOWN */}
-            {isDropdownOpen && activeNavCategory && appMode === "SHOP" && (
-              <div
-                className="meesho-mega-dropdown"
-                onMouseEnter={handleDropdownMouseEnter}
-                onMouseLeave={handleNavMouseLeave}
-              >
-                <div className="meesho-mega-inner">
-                  <div className="meesho-mega-columns">
-                    {getCategoryDropdown(activeNavCategory, navCategories).columns.map((col, idx) => (
-                      <div key={idx} className="meesho-mega-col">
-                        <h4 className="meesho-mega-col-title">{col.title}</h4>
-                        <ul className="meesho-mega-list">
-                          {col.items.map((item, itemIdx) => {
-                            const label = typeof item === "string" ? item : item.label;
-                            return (
-                              <li
-                                key={itemIdx}
-                                className="meesho-mega-item"
-                                onClick={() => handleSubItemClick(item, activeNavCategory)}
-                              >
-                                {label}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </nav>
         </div> {/* end .navbar-capsule */}
 
         {/* ==============================================================
@@ -923,27 +767,61 @@ export default function Navbar() {
             <div className="modal-body">
               <div className="location-search">
                 <FaSearch />
-                <input type="text" placeholder="Search your location..." />
+                <input
+                  type="text"
+                  placeholder="Filter saved addresses..."
+                  value={locationSearch}
+                  onChange={(e) => setLocationSearch(e.target.value)}
+                />
               </div>
-              <button className="current-location-btn">
-                <FaMapMarkerAlt /> Use my current location
-              </button>
 
               <h4>Saved Addresses</h4>
-              <div className="saved-address">
-                <FaHome className="addr-icon" />
-                <div>
-                  <strong>Home</strong>
-                  <p>123, Marine Drive, Mumbai, 400020</p>
+              {!isLoggedIn ? (
+                <div className="saved-address" onClick={() => { setIsLocationModalOpen(false); navigate("/login"); }} style={{ cursor: "pointer" }}>
+                  <FaSignInAlt className="addr-icon" />
+                  <div>
+                    <strong>Sign in required</strong>
+                    <p>Sign in to view and select your saved delivery addresses.</p>
+                  </div>
                 </div>
-              </div>
-              <div className="saved-address">
-                <FaBoxOpen className="addr-icon" />
-                <div>
-                  <strong>Work</strong>
-                  <p>Tech Park, Andheri East, Mumbai, 400093</p>
+              ) : savedAddresses.length === 0 ? (
+                <div className="saved-address" onClick={() => { setIsLocationModalOpen(false); navigate("/profile"); }} style={{ cursor: "pointer" }}>
+                  <FaMapMarkerAlt className="addr-icon" />
+                  <div>
+                    <strong>No saved addresses</strong>
+                    <p>Click here to add a delivery address in your profile.</p>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                savedAddresses
+                  .filter((addr) => {
+                    if (!locationSearch.trim()) return true;
+                    const q = locationSearch.toLowerCase();
+                    return (
+                      (addr.label || "").toLowerCase().includes(q) ||
+                      (addr.street || "").toLowerCase().includes(q) ||
+                      (addr.city || "").toLowerCase().includes(q) ||
+                      (addr.postalCode || "").toLowerCase().includes(q)
+                    );
+                  })
+                  .map((addr, idx) => (
+                    <div
+                      key={addr._id || idx}
+                      className="saved-address"
+                      style={{ cursor: "pointer" }}
+                      onClick={() => {
+                        setSelectedLocation(addr);
+                        setIsLocationModalOpen(false);
+                      }}
+                    >
+                      <FaHome className="addr-icon" />
+                      <div>
+                        <strong>{addr.label || "Address"}</strong>
+                        <p>{[addr.street, addr.city, addr.state, addr.postalCode].filter(Boolean).join(", ")}</p>
+                      </div>
+                    </div>
+                  ))
+              )}
             </div>
           </div>
         </div>

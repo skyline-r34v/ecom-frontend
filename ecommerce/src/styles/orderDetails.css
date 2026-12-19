@@ -1,6 +1,6 @@
 /* ==========================================================================
    ORDER DETAILS PAGE DESIGN SYSTEM & STYLES
-   OneCart Clean Minimalist Theme (White/Charcoal/Royal Blue/Gold)
+   OneKart Clean Minimalist Theme (White/Charcoal/Royal Blue/Gold)
    ========================================================================== */
 
 .order-details-page-wrapper {
@@ -37,9 +37,9 @@
 }
 
 .order-back-btn:hover {
-  border-color: var(--primary, #245bdb);
-  color: var(--primary, #245bdb);
-  background-color: var(--primary-light, #eff6ff);
+  border-color: var(--primary, #4f46e5);
+  color: var(--primary, #4f46e5);
+  background-color: var(--primary-light, #eef2ff);
 }
 
 /* TOP HEADER */
@@ -154,16 +154,16 @@
 }
 
 .tracker-step.completed .step-circle {
-  background-color: var(--primary, #1d4ed8);
-  border-color: var(--primary, #1d4ed8);
+  background-color: var(--primary, #4338ca);
+  border-color: var(--primary, #4338ca);
   color: #ffffff;
 }
 
 .tracker-step.current .step-circle {
   background-color: #ffffff;
-  border-color: var(--primary, #1d4ed8);
-  color: var(--primary, #1d4ed8);
-  box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.15);
+  border-color: var(--primary, #4338ca);
+  color: var(--primary, #4338ca);
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
 }
 
 .step-label {
@@ -224,7 +224,7 @@
 }
 
 .highlight-price {
-  color: var(--primary, #1d4ed8) !important;
+  color: var(--primary, #4338ca) !important;
   font-size: 20px !important;
   font-weight: 800 !important;
 }
@@ -301,7 +301,7 @@
 .item-details .subtotal {
   font-size: 14px;
   font-weight: 700;
-  color: var(--primary, #1d4ed8);
+  color: var(--primary, #4338ca);
   margin-top: 4px;
 }
 
@@ -391,7 +391,7 @@
 .price-row.total span:last-child {
   font-size: 20px;
   font-weight: 800;
-  color: var(--primary, #1d4ed8);
+  color: var(--primary, #4338ca);
 }
 
 /* ==========================================================================
@@ -439,7 +439,7 @@
 
 .return-btn {
   padding: 11px 22px;
-  background-color: var(--primary, #1d4ed8);
+  background-color: var(--primary, #4338ca);
   color: #ffffff;
   border: none;
   border-radius: var(--radius-md, 8px);
@@ -449,7 +449,7 @@
 }
 
 .return-btn:hover {
-  background-color: #1e40af;
+  background-color: #3730a3;
 }
 
 .cancelled-box {

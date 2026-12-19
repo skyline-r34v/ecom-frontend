@@ -75,8 +75,8 @@
   }
   
   .search-bar input:focus {
-    border-color: #2563eb;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    border-color: #4f46e5;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
   }
   
   .search-bar button {
@@ -204,7 +204,7 @@
   .product-price {
     font-size: 18px;
     font-weight: 800;
-    color: #2563eb;
+    color: #4f46e5;
   }
   
   /* =======================
@@ -257,7 +257,7 @@
   }
   
   .pagination button.active {
-    background: linear-gradient(135deg, #2563eb, #1e40af);
+    background: linear-gradient(135deg, #4f46e5, #3730a3);
     color: white;
   }
   

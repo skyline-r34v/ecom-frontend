@@ -1,5 +1,5 @@
-import * as XLSX from "xlsx";
 import JSZip from "jszip";
+import * as XLSX from "xlsx";
 
 /**
  * Normalizes an object key to lowercase alphanumeric for robust column matching
@@ -644,7 +644,7 @@ export const downloadProductsExcelTemplate = () => {
   const ws = XLSX.utils.json_to_sheet(sampleProducts);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Products_Template");
-  XLSX.writeFile(wb, "OneCart_Products_Sample_Template.xlsx");
+  XLSX.writeFile(wb, "OneKart_Products_Sample_Template.xlsx");
 };
 
 /**
@@ -690,7 +690,7 @@ export const downloadCategoriesExcelTemplate = () => {
   const ws = XLSX.utils.json_to_sheet(sampleCategories);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Categories_Template");
-  XLSX.writeFile(wb, "OneCart_Categories_Sample_Template.xlsx");
+  XLSX.writeFile(wb, "OneKart_Categories_Sample_Template.xlsx");
 };
 
 /**

@@ -9,59 +9,16 @@ export const getProductImage = (p) => {
   const rawThumbnail = p.thumbnail || "";
   const rawFirstImage = p.images?.[0] || "";
 
-  // 1. Specific Fix for "pink dress" (database record had empty images, falling back to a watch)
-  if (p._id === "6aa0ecdd4633eb95c09af605" || title === "pink dress" || catName === "dress") {
-    return "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=800"; // Elegant Pink Chiffon Dress
-  }
-
-  // 2. Specific Fix for "Shirt Men" / "Edit Testing" (database record had a personal portrait photo)
-  if (
-    p._id === "6aaec9504633eb95c09af8ab" ||
-    rawThumbnail.includes("dfcegojrsextdaknjoj1.jpg") ||
-    rawFirstImage.includes("qyx2cfjckwamqvylazzs.jpg") ||
-    catName.includes("shirt")
-  ) {
-    return "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?q=80&w=800"; // Men's Oxford Tailored Dress Shirt
-  }
-
-  // 3. Reject generic smartwatch fallback if product is NOT a watch/smartwatch
-  const isGenericWatchFallback =
-    rawThumbnail.includes("photo-1523275335684-37898b6baf30") ||
-    rawFirstImage.includes("photo-1523275335684-37898b6baf30");
-
-  const isActuallyWatchOrSmartwatch =
-    title.includes("watch") ||
-    title.includes("smartwatch") ||
-    catName.includes("watch") ||
-    p._id === "p_elect_2";
-
-  if (isGenericWatchFallback && !isActuallyWatchOrSmartwatch) {
-    // Re-route to appropriate category image
-    if (catName.includes("fash") || catName.includes("apparel") || title.includes("blazer") || title.includes("shirt")) {
-      return "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?q=80&w=800";
-    }
-    if (catName.includes("beauty") || catName.includes("skin") || title.includes("serum")) {
-      return "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?q=80&w=800";
-    }
-    if (catName.includes("home") || catName.includes("kitchen") || title.includes("coffee") || title.includes("espresso")) {
-      return "https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?q=80&w=800";
-    }
-    if (catName.includes("sport") || catName.includes("fit") || title.includes("shoe")) {
-      return "https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=800";
-    }
-    return "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=800";
-  }
-
-  // 4. Return valid product image if present
+  // Return valid product image if present
   if (rawThumbnail && rawThumbnail.trim() !== "") return rawThumbnail;
   if (rawFirstImage && rawFirstImage.trim() !== "") return rawFirstImage;
 
-  // 5. Category-based fallback
+  // 5. High-resolution editorial category-based fallback
   if (catName.includes("elect") || title.includes("audio") || title.includes("headphone")) {
     return "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=800";
   }
   if (catName.includes("fash") || catName.includes("apparel") || catName.includes("dress")) {
-    return "https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=800";
+    return "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=800";
   }
   if (catName.includes("watch")) {
     return "https://images.unsplash.com/photo-1524805444758-089113d48a6d?q=80&w=800";
@@ -75,11 +32,71 @@ export const getProductImage = (p) => {
   if (catName.includes("sport")) {
     return "https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=800";
   }
+  if (catName.includes("book") || catName.includes("station")) {
+    return "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?q=80&w=800";
+  }
+  if (catName.includes("toy") || catName.includes("baby")) {
+    return "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?q=80&w=800";
+  }
+  if (catName.includes("grocer") || catName.includes("gourmet")) {
+    return "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?q=80&w=800";
+  }
+  if (catName.includes("auto")) {
+    return "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?q=80&w=800";
+  }
 
   return "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=800";
 };
 
-// Determines if product should use object-fit: cover (lifestyle apparel/gourmet) vs object-fit: contain (isolated tech, watches, gadgets)
+// Curated high-resolution category image resolver
+export const getCategoryImage = (cat) => {
+  if (cat?.image && typeof cat.image === "string" && cat.image.trim() !== "" && !cat.image.includes("dfcegojrsextdaknjoj1")) {
+    return cat.image;
+  }
+  const name = (cat?.name || "").toLowerCase();
+  if (name.includes("elect") || name.includes("gadget") || name.includes("audio")) {
+    return "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=600";
+  }
+  if (name.includes("western") || name.includes("dress")) {
+    return "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?q=80&w=600";
+  }
+  if (name.includes("ethnic") || name.includes("saree") || name.includes("kurta")) {
+    return "https://images.unsplash.com/photo-1610030469983-98e550d6193c?q=80&w=600";
+  }
+  if (name.includes("men") || name.includes("shirt")) {
+    return "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?q=80&w=600";
+  }
+  if (name.includes("fash") || name.includes("apparel") || name.includes("cloth")) {
+    return "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?q=80&w=600";
+  }
+  if (name.includes("beauty") || name.includes("skin") || name.includes("cosmetic")) {
+    return "https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?q=80&w=600";
+  }
+  if (name.includes("shoe") || name.includes("footwear") || name.includes("sneaker")) {
+    return "https://images.unsplash.com/photo-1552346154-21d32810aba3?q=80&w=600";
+  }
+  if (name.includes("watch")) {
+    return "https://images.unsplash.com/photo-1524805444758-089113d48a6d?q=80&w=600";
+  }
+  if (name.includes("home") || name.includes("decor") || name.includes("living")) {
+    return "https://images.unsplash.com/photo-1513694203232-719a280e022f?q=80&w=600";
+  }
+  if (name.includes("grocer") || name.includes("food") || name.includes("gourmet")) {
+    return "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?q=80&w=600";
+  }
+  if (name.includes("access") || name.includes("bag")) {
+    return "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?q=80&w=600";
+  }
+  if (name.includes("sport") || name.includes("fit")) {
+    return "https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=600";
+  }
+  if (name.includes("toy") || name.includes("kid") || name.includes("baby")) {
+    return "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?q=80&w=600";
+  }
+  return "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=600";
+};
+
+// Determines if product should use object-fit: cover vs object-fit: contain
 export const isLifestyleProduct = (p) => {
   if (!p) return false;
   const title = (p.title || "").toLowerCase();
@@ -129,19 +146,9 @@ export const calculateDiscountPercentage = (price, discountPrice) => {
 // Sanitize title, images, and pricing for consistent presentation
 export const sanitizeProduct = (p) => {
   if (!p) return p;
-  let title = p.title || "OneCart Product";
-  let price = Number(p.price) || 0;
-  let discountPrice = p.discountPrice !== undefined ? Number(p.discountPrice) : null;
-
-  if (title === "Edit Testing") {
-    title = "Tailored Oxford Slim-Fit Cotton Shirt";
-    if (!price || price < 500) price = 2499;
-    if (!discountPrice || discountPrice >= price) discountPrice = 1699;
-  } else if (title === "pink dress") {
-    title = "Pastel Pink Chiffon Silk Summer Dress";
-    if (!price || price < 500) price = 3499;
-    if (!discountPrice || discountPrice >= price) discountPrice = 2499;
-  }
+  const title = p.title || "Product";
+  const price = Number(p.price) || 0;
+  const discountPrice = p.discountPrice !== undefined && p.discountPrice !== null ? Number(p.discountPrice) : null;
 
   const imageSrc = getProductImage(p);
   const images = (p.images && p.images.length > 0)

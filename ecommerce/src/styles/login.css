@@ -1,6 +1,6 @@
 /* ==========================================================================
    LOGIN PAGE DESIGN SYSTEM & STYLES
-   OneCart Clean Minimalist Theme (White/Charcoal/Royal Blue/Gold)
+   OneKart Clean Minimalist Theme (White/Charcoal/Royal Blue/Gold)
    ========================================================================== */
 
 .login-page {
@@ -34,7 +34,7 @@
    LEFT BRAND DISPLAY AREA
    ========================================================================== */
 .login-left {
-  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #0f172a 0%, #312e81 65%, #4338ca 100%);
   color: #ffffff;
   padding: 60px 48px;
   display: flex;
@@ -158,13 +158,13 @@
 .login-right .ant-input:focus,
 .login-right .ant-input-password:focus,
 .login-right .ant-input-affix-wrapper-focused {
-  border-color: var(--primary, #245bdb);
-  box-shadow: 0 0 0 3px rgba(36, 91, 219, 0.15);
+  border-color: var(--primary, #4f46e5);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
 }
 
 /* FORGOT PASSWORD LINK */
 .forgot-link {
-  color: var(--primary, #245bdb);
+  color: var(--primary, #4f46e5);
   font-size: 13.5px;
   font-weight: 600;
   text-decoration: none;
@@ -172,7 +172,7 @@
 }
 
 .forgot-link:hover {
-  color: var(--primary-hover, #1948b8);
+  color: var(--primary-hover, #3730a3);
   text-decoration: underline;
 }
 
@@ -180,7 +180,7 @@
 .login-right .ant-btn-primary {
   height: 48px;
   border-radius: var(--radius-md, 10px);
-  background: var(--primary, #245bdb) !important;
+  background: var(--primary, #4f46e5) !important;
   border: none;
   font-family: var(--font-heading);
   font-size: 15px;
@@ -188,15 +188,15 @@
   color: #ffffff;
   margin-top: 10px;
   width: 100%;
-  box-shadow: 0 4px 14px rgba(36, 91, 219, 0.25);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
   transition: all 0.25s ease;
 }
 
 .login-right .ant-btn-primary:hover,
 .login-right .ant-btn-primary:focus {
-  background: var(--primary-hover, #1948b8) !important;
+  background: var(--primary-hover, #3730a3) !important;
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(36, 91, 219, 0.35);
+  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35);
 }
 
 /* REGISTER REDIRECT */
@@ -208,7 +208,7 @@
 }
 
 .login-register-text a {
-  color: var(--primary, #245bdb);
+  color: var(--primary, #4f46e5);
   font-weight: 700;
   text-decoration: none;
 }

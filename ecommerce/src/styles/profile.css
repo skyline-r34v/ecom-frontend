@@ -1,6 +1,6 @@
 /* ==========================================================================
    GLOBAL PROFILE & ACCOUNT SETTINGS
-   OneCart Clean Minimalist Theme (White/Charcoal/Royal Blue/Gold)
+   OneKart Clean Minimalist Theme (White/Charcoal/Royal Blue/Gold)
    ========================================================================== */
 
 .account-wrapper {
@@ -80,13 +80,13 @@
 
 .account-sidebar li:hover {
   background: #f1f5f9;
-  color: var(--primary, #245bdb);
+  color: var(--primary, #4f46e5);
   padding-left: 20px;
 }
 
 .account-sidebar .active {
-  background: var(--primary-light, #eff6ff) !important;
-  color: var(--primary, #245bdb) !important;
+  background: var(--primary-light, #eef2ff) !important;
+  color: var(--primary, #4f46e5) !important;
   font-weight: 700 !important;
 }
 
@@ -166,7 +166,7 @@
 }
 
 .role-badge {
-  background: var(--primary, #245bdb);
+  background: var(--primary, #4f46e5);
   color: #ffffff;
   padding: 3px 10px;
   font-size: 11px;
@@ -225,15 +225,15 @@
 
 .info-grid input:focus,
 .info-grid select:focus {
-  border-color: var(--primary, #245bdb);
-  box-shadow: 0 0 0 3px rgba(36, 91, 219, 0.15);
+  border-color: var(--primary, #4f46e5);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
 }
 
 /* ==========================================================================
    BUTTONS
    ========================================================================== */
 .primary-btn {
-  background: var(--primary, #245bdb);
+  background: var(--primary, #4f46e5);
   border: none;
   padding: 12px 24px;
   border-radius: var(--radius-md, 10px);
@@ -243,16 +243,16 @@
   font-size: 14px;
   font-weight: 700;
   transition: all 0.25s ease;
-  box-shadow: 0 4px 12px rgba(36, 91, 219, 0.25);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
   margin-top: 18px;
   display: inline-block;
   text-align: center;
 }
 
 .primary-btn:hover {
-  background: var(--primary-hover, #1948b8);
+  background: var(--primary-hover, #3730a3);
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(36, 91, 219, 0.35);
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
 }
 
 .primary-btn.small {
@@ -279,7 +279,7 @@
 .link-btn {
   border: none;
   background: none;
-  color: var(--primary, #245bdb);
+  color: var(--primary, #4f46e5);
   cursor: pointer;
   font-size: 14px;
   font-weight: 700;

@@ -70,9 +70,12 @@ export default function OrderDetails() {
   };
 
   const handleReturn = async () => {
+    const returnReason = window.prompt("Please enter a reason for returning this order:", "Product issue / Return requested");
+    if (!returnReason || !returnReason.trim()) return;
+
     try {
       await api.post(`/orders/${id}/return`, {
-        pickingAddress: order?.pickingAddress,
+        reason: returnReason.trim(),
       });
 
       alert("Return requested");

@@ -4,11 +4,12 @@ import { useLocation, useNavigate } from "react-router-dom";
 import api from "../../api";
 import Sidebar from "../../components/Sidebar";
 import Navbar from "../../components/Navbar";
+import Footer from "../../components/Footer";
 import useCartStore from "../Profile/cartStore";
 import "../../styles/products.css";
 import "../../styles/home.css";
-import { FaHeart, FaStar, FaShoppingCart, FaBolt, FaArrowLeft, FaTimes, FaPlus, FaSearch } from "react-icons/fa";
-import { getProductImage, isLifestyleProduct, sanitizeProduct } from "../../utils/productUtils";
+import { FaHeart, FaStar, FaArrowLeft, FaTimes, FaPlus, FaSearch } from "react-icons/fa";
+import { getProductImage, sanitizeProduct } from "../../utils/productUtils";
 
 
 export default function Product() {
@@ -17,6 +18,10 @@ export default function Product() {
 
   const params = new URLSearchParams(location.search);
   const categoryId = params.get("category");
+  const brandId = params.get("brand");
+  const priceRange = params.get("price");
+  const minRating = params.get("rating");
+  const availability = params.get("availability");
   const searchQueryParam = params.get("search");
   const role = localStorage.getItem("role");
   const syncCart = useCartStore((state) => state.syncCart);
@@ -30,67 +35,57 @@ export default function Product() {
   const [currency, setCurrency] = useState("INR");
   const [conversionRate, setConversionRate] = useState(0.012);
   const [searchTerm, setSearchTerm] = useState(searchQueryParam || "");
-  // wishlist: array of product IDs — loaded from localStorage
-  const [wishlist, setWishlist] = useState(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem("wishlistIds") || "[]");
-      return Array.isArray(stored) ? stored : [];
-    } catch { return []; }
-  });
+  const [wishlist, setWishlist] = useState([]);
 
   const fetchProducts = async (pageNumber = 1, search = "") => {
     try {
       setLoading(true);
 
-      let fetchedList = [];
-      try {
-        const res = await api.post("/products/list", {
-          page: pageNumber,
-          size: PRODUCTS_PER_PAGE,
-          category: categoryId || undefined,
-          search: search || undefined
+      const res = await api.post("/products/list", {
+        page: pageNumber,
+        size: PRODUCTS_PER_PAGE,
+        category: categoryId || "all",
+        search: search || ""
+      });
+
+      let fetchedList = (res.data?.data || []).map(sanitizeProduct);
+
+      if (brandId) {
+        fetchedList = fetchedList.filter(
+          (p) =>
+            p.brand?._id === brandId ||
+            p.brand === brandId ||
+            p.brand?.name?.toLowerCase() === brandId.toLowerCase()
+        );
+      }
+
+      if (priceRange) {
+        const [minP, maxP] = priceRange.split("-").map(Number);
+        fetchedList = fetchedList.filter((p) => {
+          const effPrice = p.discountPrice ?? p.price ?? 0;
+          if (!Number.isNaN(minP) && effPrice < minP) return false;
+          if (!Number.isNaN(maxP) && effPrice > maxP) return false;
+          return true;
         });
-        fetchedList = (res.data?.data || []).map(sanitizeProduct);
-      } catch (e) {
-        console.warn("Backend products fetch failed:", e);
       }
 
-      let localImported = [];
-      try {
-        localImported = JSON.parse(localStorage.getItem("importedProducts") || "[]");
-      } catch (e) {
-        localImported = [];
+      if (minRating) {
+        const minR = Number(minRating);
+        fetchedList = fetchedList.filter((p) => Number(p.rating || 0) >= minR);
       }
 
-      if (categoryId) {
-        localImported = localImported.filter(
-          (p) =>
-            p.category?._id === categoryId ||
-            p.category?.slug === categoryId ||
-            p.category?.name?.toLowerCase() === categoryId.toLowerCase()
-        );
-      }
-      if (search) {
-        const q = search.toLowerCase();
-        localImported = localImported.filter(
-          (p) =>
-            p.title?.toLowerCase().includes(q) ||
-            (p.category?.name || "").toLowerCase().includes(q)
-        );
+      if (availability === "in-stock") {
+        fetchedList = fetchedList.filter((p) => Number(p.detail?.stock ?? p.stock ?? 1) > 0);
       }
 
-      const existingIds = new Set(fetchedList.map((p) => p._id));
-      const combined = [
-        ...localImported.filter((p) => !existingIds.has(p._id)),
-        ...fetchedList
-      ];
-
-      setProducts(combined);
-      setTotalPages(Math.max(1, Math.ceil(combined.length / PRODUCTS_PER_PAGE)));
+      const apiTotalPages = res.data?.meta?.totalPages || res.data?.totalPages;
+      setProducts(fetchedList);
+      setTotalPages(Math.max(1, apiTotalPages || Math.ceil(fetchedList.length / PRODUCTS_PER_PAGE)));
       setPage(pageNumber);
     } catch (err) {
       console.error(err);
       message.error("Failed to load products");
+      setProducts([]);
     } finally {
       setLoading(false);
     }
@@ -128,7 +123,9 @@ export default function Product() {
       const ids = wishlistRaw.map((w) =>
         typeof w === "string" ? w : w._id || w.product?._id
       ).filter(Boolean);
-      if (ids.length > 0) setWishlist(ids);
+      setWishlist(ids);
+      localStorage.setItem("wishlistIds", JSON.stringify(ids));
+      window.dispatchEvent(new Event("wishlistUpdated"));
     } catch (err) {
       console.error("Wishlist fetch error:", err);
     }
@@ -138,48 +135,29 @@ export default function Product() {
   const handleToggleWishlist = async (e, productId) => {
     e.stopPropagation();
     const token = localStorage.getItem("token");
-    if (!token || token === "undefined") {
+    const userId = localStorage.getItem("userId");
+    if (!token || token === "undefined" || !userId) {
       message.warning("Please login to add to wishlist");
       navigate("/login");
       return;
     }
 
     const isWishlisted = wishlist.includes(productId);
-    // find the full product object from current products list
-    const product = products.find((p) => p._id === productId);
 
     try {
-      // /wishlists/create toggles add/remove on the backend
-      await api.post("/wishlists/create", { productId });
+      await api.post("/users/wishlist", {
+        userId,
+        productId,
+        value: !isWishlisted,
+      });
 
-      if (isWishlisted) {
-        // Remove from state + localStorage
-        const updated = wishlist.filter((id) => id !== productId);
-        setWishlist(updated);
-        localStorage.setItem("wishlistIds", JSON.stringify(updated));
-        // Remove product from localStorage wishlist store
-        try {
-          const stored = JSON.parse(localStorage.getItem("wishlistProducts") || "[]");
-          localStorage.setItem("wishlistProducts", JSON.stringify(stored.filter((p) => p._id !== productId)));
-        } catch {}
-        message.success("Removed from wishlist 💔");
-      } else {
-        // Add to state + localStorage
-        const updated = [...wishlist, productId];
-        setWishlist(updated);
-        localStorage.setItem("wishlistIds", JSON.stringify(updated));
-        // Save full product data for Wishlist page to display
-        if (product) {
-          try {
-            const stored = JSON.parse(localStorage.getItem("wishlistProducts") || "[]");
-            const alreadyIn = stored.find((p) => p._id === productId);
-            if (!alreadyIn) {
-              localStorage.setItem("wishlistProducts", JSON.stringify([...stored, product]));
-            }
-          } catch {}
-        }
-        message.success("Added to wishlist ❤️");
-      }
+      const updated = isWishlisted
+        ? wishlist.filter((id) => id !== productId)
+        : [...wishlist, productId];
+      setWishlist(updated);
+      localStorage.setItem("wishlistIds", JSON.stringify(updated));
+      window.dispatchEvent(new Event("wishlistUpdated"));
+      message.success(isWishlisted ? "Removed from wishlist 💔" : "Added to wishlist ❤️");
     } catch (err) {
       console.error(err);
       message.error("Wishlist action failed");
@@ -235,30 +213,6 @@ export default function Product() {
       console.error("Add to cart error:", err);
       message.error("Unable to add product to cart");
     }
-  };
-
-  const handleBuyNow = (e, product) => {
-    if (e && e.stopPropagation) e.stopPropagation();
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      message.warning("Please login to buy products");
-      navigate("/login");
-      return;
-    }
-
-    const data = {
-      buyNow: true,
-      product,
-      quantity: 1
-    };
-
-    // store for refresh safety
-    localStorage.setItem("checkoutData", JSON.stringify(data));
-
-    navigate("/checkout", {
-      state: data
-    });
   };
 
   if (loading) {
@@ -362,7 +316,6 @@ export default function Product() {
             {products.length ? (
               products.map((p) => {
                 const imageSrc = getProductImage(p);
-                const isLifestyle = isLifestyleProduct(p);
                 const isWishlisted = wishlist.includes(p._id);
                 const discountPct = p.discountPrice && p.price > p.discountPrice
                   ? Math.round(((p.price - p.discountPrice) / p.price) * 100)
@@ -379,12 +332,10 @@ export default function Product() {
                   >
                     <div className="card-top">
                       {discountPct ? (
-                        <span className="product-badge discount">
+                        <span className="product-badge">
                           -{discountPct}%
                         </span>
-                      ) : (
-                        <span className="product-badge featured">POPULAR</span>
-                      )}
+                      ) : <span className="product-badge-spacer" />}
                       <button
                         type="button"
                         className={`wishlist-icon ${isWishlisted ? "active" : ""}`}
@@ -396,12 +347,12 @@ export default function Product() {
                       </button>
                     </div>
 
-                    <div className={`img-container ${isLifestyle ? "lifestyle-wrap" : "isolated-wrap"}`}>
+                    <div className="img-container">
                       <img 
                         src={imageSrc} 
                         alt={p.title} 
                         loading="lazy"
-                        className={isLifestyle ? "product-img-cover" : "product-img-contain"}
+                        className="product-card-img"
                         onError={(e) => { 
                           e.target.onerror = null;
                           e.target.src = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=800"; 
@@ -409,54 +360,35 @@ export default function Product() {
                       />
                     </div>
 
-                    <div className="card-details">
-                      <span className="brand-name">{p.category?.name || "OneCart Exclusive"}</span>
-                      <h3 className="product-title" title={p.title}>{p.title}</h3>
+                    <div className="card-stars-row" aria-label="5 stars rating">
+                      <FaStar /> <FaStar /> <FaStar /> <FaStar /> <FaStar />
+                    </div>
 
-                      <div className="product-rating">
-                        <span className="stars-row">
-                          <FaStar /> <FaStar /> <FaStar /> <FaStar /> <FaStar />
-                        </span>
-                        <span className="rating-score">{p.rating || 4.9}</span>
-                        <span className="review-count">({p.reviews?.length || 42})</span>
-                      </div>
+                    <h3 className="product-title" title={p.title}>{p.title}</h3>
 
-                      <div className="price-row">
+                    <div className="product-card-footer">
+                      <div className="price-display-wrap">
                         <span className="current-price">
                           {formatPrice(p.discountPrice || p.price)}
                         </span>
                         {p.discountPrice && p.price > p.discountPrice && (
-                          <span className="original-price">
-                            <del>{formatPrice(p.price)}</del>
-                          </span>
-                        )}
-                        {discountPct && (
-                          <span className="discount-pct">
-                            {discountPct}% OFF
-                          </span>
+                          <del className="original-price">
+                            {formatPrice(p.price)}
+                          </del>
                         )}
                       </div>
 
                       {role !== "admin" && (
-                        <div className="product-card-actions">
-                          <button
-                            type="button"
-                            className="add-to-cart-btn"
-                            onClick={(e) => handleAddToCart(e, p)}
-                            aria-label={`Add ${p.title} to cart`}
-                          >
-                            <FaShoppingCart size={13} /> <span>Add to Cart</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="buy-now-btn"
-                            onClick={(e) => handleBuyNow(e, p)}
-                            aria-label={`Buy ${p.title} now`}
-                          >
-                            <FaBolt size={13} /> <span>Buy Now</span>
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          className="add-to-cart-btn"
+                          onClick={(e) => handleAddToCart(e, p)}
+                          aria-label={`Add ${p.title} to cart`}
+                        >
+                          Add to Cart
+                        </button>
                       )}
+                    </div>
 
                       {role === "admin" && (
                         <div className="product-actions" style={{ marginTop: "auto" }}>
@@ -476,7 +408,6 @@ export default function Product() {
                           </button>
                         </div>
                       )}
-                    </div>
                   </div>
                 );
               })
@@ -519,6 +450,7 @@ export default function Product() {
 
         </div>
       </div>
+      <Footer />
     </>
   );
 }

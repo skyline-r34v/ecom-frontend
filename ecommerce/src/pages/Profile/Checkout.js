@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import api from "../../api";
 import "../../styles/checkout.css";
 import Navbar from "../../components/Navbar";
+import Footer from "../../components/Footer";
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -14,7 +15,12 @@ export default function Checkout() {
 
   /* ===================== HANDLE BOTH FLOWS ===================== */
 
-  const savedData = JSON.parse(localStorage.getItem("checkoutData"));
+  let savedData = null;
+  try {
+    savedData = JSON.parse(localStorage.getItem("checkoutData"));
+  } catch {
+    savedData = null;
+  }
 
   const {
     cartItems = [],
@@ -185,19 +191,11 @@ export default function Checkout() {
         phone: mobile || selectedAddr.phone
       };
 
-      const defaultPickup = {
-        street: "OneCart Central Fulfillment Hub, Sector 18",
-        city: "Gurugram",
-        state: "Haryana",
-        postalCode: "122015",
-        country: "India"
-      };
-
       const pickingAddress =
         finalItems?.[0]?.productDetail?.pickUpaddresses ||
         finalItems?.[0]?.product?.detail?.pickUpaddresses ||
         finalItems?.[0]?.pickingAddress ||
-        defaultPickup;
+        {};
 
       const { data } = await api.post("/payments/create-order", {
         amount: grandTotal
@@ -206,10 +204,10 @@ export default function Checkout() {
       const order = data.order;
 
       const options = {
-        key: "rzp_live_SUNPDgjWZkSH6U",
+        key: process.env.REACT_APP_RAZORPAY_KEY_ID || data.key || "",
         amount: order.amount,
         currency: "INR",
-        name: "OneCart",
+        name: "OneKart",
         description: "Order Payment",
         order_id: order.id,
 
@@ -284,19 +282,11 @@ export default function Checkout() {
         phone: mobile || selectedAddr.phone
       };
 
-      const defaultPickup = {
-        street: "OneCart Central Fulfillment Hub, Sector 18",
-        city: "Gurugram",
-        state: "Haryana",
-        postalCode: "122015",
-        country: "India"
-      };
-
       const pickingAddress =
         finalItems?.[0]?.productDetail?.pickUpaddresses ||
         finalItems?.[0]?.product?.detail?.pickUpaddresses ||
         finalItems?.[0]?.pickingAddress ||
-        defaultPickup;
+        {};
 
       const res = await api.post("/orders/create", {
         items: finalItems,
@@ -639,6 +629,7 @@ export default function Checkout() {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 }

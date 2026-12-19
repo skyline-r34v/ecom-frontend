@@ -7,6 +7,7 @@ export default function RateProduct({ productId, onSuccess }) {
 
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
+  const [title, setTitle] = useState("");
   const [comment, setComment] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -26,18 +27,21 @@ export default function RateProduct({ productId, onSuccess }) {
 
     try {
       setLoading(true);
-      await api.post("/reviews/add", {
+      await api.post("/ratings/create", {
         productId,
         rating,
-        comment,
+        title: title.trim() || "Product Review",
+        review: comment.trim(),
+        images: [],
       });
 
       alert("Thank you for rating ⭐");
       setRating(0);
+      setTitle("");
       setComment("");
       onSuccess && onSuccess();
     } catch (err) {
-      alert("You already rated this product");
+      alert(err.response?.data?.message || "Failed to submit rating");
     } finally {
       setLoading(false);
     }
@@ -62,6 +66,14 @@ export default function RateProduct({ productId, onSuccess }) {
           </span>
         ))}
       </div>
+
+      <input
+        type="text"
+        placeholder="Review title (optional)"
+        value={title}
+        onChange={e => setTitle(e.target.value)}
+        style={{ width: "100%", marginBottom: "8px", padding: "8px" }}
+      />
 
       <textarea
         placeholder="Write a review (optional)"

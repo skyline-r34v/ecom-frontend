@@ -1,58 +1,108 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { message } from "antd";
-import { FaHeart, FaShoppingCart, FaBolt, FaArrowRight } from "react-icons/fa";
+import { useEffect, useState } from "react";
+import { FaArrowRight, FaBolt, FaHeart, FaShoppingCart } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
 import api from "../../api";
+import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
-import useCartStore from "./cartStore";
-import { 
-  getProductImage, 
-  isLifestyleProduct, 
-  sanitizeProduct, 
-  calculateDiscountPercentage 
-} from "../../utils/productUtils";
-import "../../styles/wishlist.css";
 import "../../styles/home.css";
+import "../../styles/wishlist.css";
+import {
+  calculateDiscountPercentage,
+  getProductImage,
+  isLifestyleProduct,
+  sanitizeProduct
+} from "../../utils/productUtils";
+import useCartStore from "./cartStore";
 
 export default function Wishlist() {
   const [items, setItems] = useState([]);
+  const [recommendedItems, setRecommendedItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const syncCart = useCartStore((state) => state.syncCart);
 
-  /* ─── Load wishlist from localStorage ─── */
-  const loadWishlist = () => {
-    try {
-      const stored = JSON.parse(localStorage.getItem("wishlistProducts") || "[]");
-      setItems(Array.isArray(stored) ? stored.map(sanitizeProduct) : []);
-    } catch {
+  /* ─── Load wishlist from backend profile ─── */
+  const loadWishlist = async () => {
+    const token = localStorage.getItem("token");
+    const userId = localStorage.getItem("userId");
+
+    if (!token || token === "undefined" || !userId) {
       setItems([]);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const res = await api.post("/users/profile", { userId });
+      const wishlistRaw = res.data?.data?.wishlist || [];
+
+      const resolved = await Promise.all(
+        wishlistRaw.map(async (entry) => {
+          if (entry && typeof entry === "object" && entry.title) {
+            return sanitizeProduct(entry);
+          }
+          const prodId = typeof entry === "string" ? entry : entry?._id || entry?.product?._id;
+          if (!prodId) return null;
+          try {
+            const pRes = await api.get(`/products/${prodId}`);
+            return pRes.data?.data ? sanitizeProduct(pRes.data.data) : null;
+          } catch {
+            return null;
+          }
+        })
+      );
+
+      const validItems = resolved.filter(Boolean);
+      setItems(validItems);
+      const ids = validItems.map((p) => p._id);
+      localStorage.setItem("wishlistIds", JSON.stringify(ids));
+      window.dispatchEvent(new Event("wishlistUpdated"));
+    } catch (err) {
+      console.error("Failed to fetch wishlist:", err);
+      setItems([]);
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     loadWishlist();
-    window.addEventListener("storage", loadWishlist);
-    return () => window.removeEventListener("storage", loadWishlist);
+
+    api.post("/products/list", { page: 1, size: 4 })
+      .then((res) => {
+        const fetched = (res.data?.data || []).map(sanitizeProduct);
+        setRecommendedItems(fetched);
+      })
+      .catch(() => setRecommendedItems([]));
+
+    window.addEventListener("wishlistUpdated", loadWishlist);
+    return () => window.removeEventListener("wishlistUpdated", loadWishlist);
   }, []);
 
   /* ─── Remove from wishlist ─── */
   const handleRemove = async (productId) => {
-    const updatedProducts = items.filter((p) => p._id !== productId);
-    setItems(updatedProducts);
-    localStorage.setItem("wishlistProducts", JSON.stringify(updatedProducts));
+    const userId = localStorage.getItem("userId");
+    if (!userId) return;
 
     try {
-      const ids = JSON.parse(localStorage.getItem("wishlistIds") || "[]");
-      localStorage.setItem("wishlistIds", JSON.stringify(ids.filter((id) => id !== productId)));
-      window.dispatchEvent(new Event("storage"));
-    } catch {}
+      await api.post("/users/wishlist", {
+        userId,
+        productId,
+        value: false,
+      });
 
-    try {
-      await api.post("/wishlists/create", { productId });
+      const updatedProducts = items.filter((p) => p._id !== productId);
+      setItems(updatedProducts);
+      const ids = updatedProducts.map((p) => p._id);
+      localStorage.setItem("wishlistIds", JSON.stringify(ids));
+      window.dispatchEvent(new Event("wishlistUpdated"));
+      message.success("Removed from wishlist");
     } catch (err) {
-      console.error("Backend wishlist toggle error:", err);
+      console.error("Backend wishlist remove error:", err);
+      message.error("Failed to remove item from wishlist");
     }
-    message.success("Removed from wishlist");
   };
 
   /* ─── Add to cart from wishlist ─── */
@@ -94,9 +144,18 @@ export default function Wishlist() {
     navigate("/checkout", { state: data });
   };
 
-  const recommendedItems = [];
-
   /* ─── Empty state ─── */
+  if (loading) {
+    return (
+      <div className="wishlist-page-root">
+        <Navbar />
+        <main className="wishlist-page">
+          <p style={{ textAlign: "center", padding: "48px 0" }}>Loading wishlist...</p>
+        </main>
+      </div>
+    );
+  }
+
   if (items.length === 0) {
     return (
       <div className="wishlist-page-root">
@@ -162,7 +221,7 @@ export default function Wishlist() {
                     </div>
 
                     <div className="card-details">
-                      <span className="brand-name">{p.category?.name || "OneCart"}</span>
+                      <span className="brand-name">{p.category?.name || "OneKart"}</span>
                       <h3 className="product-title">{p.title}</h3>
 
                       <div className="price-row">
@@ -283,7 +342,7 @@ export default function Wishlist() {
                 </div>
 
                 <div className="card-details">
-                  <span className="brand-name">{p.category?.name || p.brand?.name || "OneCart"}</span>
+                  <span className="brand-name">{p.category?.name || p.brand?.name || "OneKart"}</span>
                   <h3 className="product-title" title={p.title}>{p.title}</h3>
 
                   <div className="price-row">
@@ -322,6 +381,7 @@ export default function Wishlist() {
           })}
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

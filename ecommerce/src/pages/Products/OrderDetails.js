@@ -27,7 +27,9 @@ export default function OrderDetails() {
   };
 
   const requestReturn = async () => {
-    await api.post(`/orders/${id}/return`);
+    await api.post(`/orders/${id}/return`, {
+      reason: "Return requested by user",
+    });
     alert("Return Requested");
   };
 

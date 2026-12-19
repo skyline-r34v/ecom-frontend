@@ -1,6 +1,6 @@
 /* ==========================================================
    WISHLIST PAGE DESIGN SYSTEM & STYLES
-   OneCart Clean Minimalist Theme with Royal Blue & Gold Highlights
+   OneKart Clean Minimalist Theme with Royal Blue & Gold Highlights
    ========================================================== */
 
 .wishlist-page {
@@ -41,9 +41,9 @@
 .wishlist-count-badge {
   font-size: 13px;
   font-weight: 700;
-  color: var(--primary, #245bdb);
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--primary, #4f46e5);
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
   padding: 3px 12px;
   border-radius: 9999px;
   letter-spacing: 0;
@@ -202,7 +202,7 @@
 }
 
 .wishlist-title:hover {
-  color: var(--primary, #245bdb);
+  color: var(--primary, #4f46e5);
 }
 
 .wishlist-price-row {
@@ -233,9 +233,9 @@
 .wishlist-cart-btn {
   flex: 1;
   padding: 10px 12px;
-  background: var(--primary-light, #eff6ff);
-  color: var(--primary, #245bdb);
-  border: 1px solid rgba(36, 91, 219, 0.2);
+  background: var(--primary-light, #eef2ff);
+  color: var(--primary, #4f46e5);
+  border: 1px solid rgba(79, 70, 229, 0.2);
   border-radius: var(--radius-md, 10px);
   font-size: 13px;
   font-weight: 700;
@@ -248,9 +248,9 @@
 }
 
 .wishlist-cart-btn:hover {
-  background: var(--primary, #245bdb);
+  background: var(--primary, #4f46e5);
   color: #ffffff;
-  border-color: var(--primary, #245bdb);
+  border-color: var(--primary, #4f46e5);
 }
 
 .wishlist-buy-btn {
@@ -267,7 +267,7 @@
 }
 
 .wishlist-buy-btn:hover {
-  background: var(--primary, #245bdb);
+  background: var(--primary, #4f46e5);
   transform: translateY(-1px);
 }
 
@@ -324,7 +324,7 @@
 
 .wishlist-browse-btn {
   padding: 11px 24px;
-  background: #2563eb;
+  background: #4f46e5;
   color: #ffffff;
   border: none;
   border-radius: 12px;
@@ -336,13 +336,13 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
 }
 
 .wishlist-browse-btn:hover {
-  background: #1d4ed8;
+  background: #4338ca;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.35);
 }
 
 .wishlist-recommended-section {

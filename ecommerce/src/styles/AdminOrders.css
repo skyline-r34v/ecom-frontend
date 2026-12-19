@@ -1,6 +1,6 @@
 /* ==========================================================================
    ADMIN ORDERS DASHBOARD DESIGN SYSTEM & STYLES
-   OneCart Clean Minimalist Theme (White/Charcoal/Royal Blue/Gold)
+   OneKart Clean Minimalist Theme (White/Charcoal/Royal Blue/Gold)
    ========================================================================== */
 
 .admin-orders-page-wrapper {
@@ -65,9 +65,9 @@
 }
 
 .back-btn:hover {
-  background: var(--primary-light, #eff6ff);
-  color: var(--primary, #245bdb);
-  border-color: var(--primary, #245bdb);
+  background: var(--primary-light, #eef2ff);
+  color: var(--primary, #4f46e5);
+  border-color: var(--primary, #4f46e5);
 }
 
 .refresh-orders-btn {
@@ -77,15 +77,15 @@
   border-radius: var(--radius-md, 8px);
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--primary, #245bdb);
+  color: var(--primary, #4f46e5);
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .refresh-orders-btn:hover:not(:disabled) {
-  background: var(--primary, #245bdb);
+  background: var(--primary, #4f46e5);
   color: #ffffff;
-  border-color: var(--primary, #245bdb);
+  border-color: var(--primary, #4f46e5);
 }
 
 /* ==========================================================================
@@ -138,7 +138,7 @@
 }
 
 .stat-value.highlight-blue {
-  color: var(--primary, #1d4ed8);
+  color: var(--primary, #4338ca);
 }
 
 .stat-value.highlight-gold {
@@ -186,8 +186,8 @@
 }
 
 .orders-search-input:focus {
-  border-color: var(--primary, #1d4ed8);
-  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+  border-color: var(--primary, #4338ca);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
 }
 
 .results-count {
@@ -263,7 +263,7 @@
   font-family: var(--font-heading);
   font-size: 15px;
   font-weight: 800;
-  color: var(--primary, #1d4ed8);
+  color: var(--primary, #4338ca);
 }
 
 .table-view-btn {
@@ -271,7 +271,7 @@
   background: transparent;
   border: 1px solid var(--border-color, #cbd5e1);
   border-radius: var(--radius-md, 6px);
-  color: var(--primary, #1d4ed8);
+  color: var(--primary, #4338ca);
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
@@ -279,9 +279,9 @@
 }
 
 .table-view-btn:hover {
-  background: var(--primary, #1d4ed8);
+  background: var(--primary, #4338ca);
   color: #ffffff;
-  border-color: var(--primary, #1d4ed8);
+  border-color: var(--primary, #4338ca);
 }
 
 /* ==========================================================================
@@ -343,9 +343,9 @@
 }
 
 .pagination button:hover:not(:disabled) {
-  background: var(--primary, #1d4ed8);
+  background: var(--primary, #4338ca);
   color: #ffffff;
-  border-color: var(--primary, #1d4ed8);
+  border-color: var(--primary, #4338ca);
 }
 
 .pagination button:disabled {

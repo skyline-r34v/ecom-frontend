@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../api";
+import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
-import { getProductImage } from "../../utils/productUtils";
-import "../../styles/myorder.css";
 import "../../styles/home.css";
+import "../../styles/myorder.css";
+import { getProductImage } from "../../utils/productUtils";
 
 export default function MyOrders() {
   const [orders, setOrders] = useState([]);
@@ -161,7 +162,7 @@ export default function MyOrders() {
                       </span>
                     </div>
 
-                    <h3 className="order-title">{firstItem.title || "OneCart Purchase"}</h3>
+                    <h3 className="order-title">{firstItem.title || "OneKart Purchase"}</h3>
 
                     <div className="order-meta-info">
                       <span>Items: {totalItemsCount}</span>
@@ -203,6 +204,7 @@ export default function MyOrders() {
           </div>
         )}
       </div>
+      <Footer />
     </div>
   );
 }

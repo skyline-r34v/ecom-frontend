@@ -30,9 +30,9 @@ GLOBAL LAYOUT
   font-weight: 800;
   letter-spacing: 0.8px;
   text-transform: uppercase;
-  color: var(--primary, #245bdb);
-  background: rgba(36, 91, 219, 0.08);
-  border: 1px solid rgba(36, 91, 219, 0.16);
+  color: var(--primary, #4f46e5);
+  background: rgba(79, 70, 229, 0.08);
+  border: 1px solid rgba(79, 70, 229, 0.16);
   padding: 4px 10px;
   border-radius: 9999px;
   margin-bottom: 8px;
@@ -40,8 +40,8 @@ GLOBAL LAYOUT
 }
 
 .highlight-text {
-  color: var(--primary, #245bdb);
-  background: linear-gradient(135deg, #245bdb 0%, #1948b8 100%);
+  color: var(--primary, #4f46e5);
+  background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -76,9 +76,9 @@ GLOBAL LAYOUT
 .category-count-badge {
   font-size: 13px;
   font-weight: 700;
-  color: var(--primary, #245bdb);
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--primary, #4f46e5);
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
   padding: 4px 12px;
   border-radius: 9999px;
   letter-spacing: 0;
@@ -100,11 +100,11 @@ GLOBAL LAYOUT
   border: none;
   font-size: 14px;
   font-weight: 700;
-  background: var(--primary, #245bdb);
+  background: var(--primary, #4f46e5);
   color: white;
   cursor: pointer;
   transition: all 0.25s ease;
-  box-shadow: 0 3px 10px rgba(36, 91, 219, 0.25);
+  box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -112,9 +112,9 @@ GLOBAL LAYOUT
 }
 
 .create-category-btn:hover {
-  background: var(--primary-hover, #1948b8);
+  background: var(--primary-hover, #3730a3);
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(36, 91, 219, 0.35);
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
 }
 
 /* ======================================
@@ -155,8 +155,8 @@ GLOBAL LAYOUT
 
 .category-search-input:focus {
   outline: none;
-  border-color: var(--primary, #245bdb);
-  box-shadow: 0 0 0 3px rgba(36, 91, 219, 0.12);
+  border-color: var(--primary, #4f46e5);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
 }
 
 .category-search-input::placeholder {
@@ -218,7 +218,7 @@ CATEGORY CARD
 .category-card:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow-md, 0 8px 20px rgba(0, 0, 0, 0.08));
-  border-color: var(--primary-border, #bfdbfe);
+  border-color: var(--primary-border, #c7d2fe);
 }
 
 /* ======================================
@@ -306,7 +306,7 @@ GRID LOADER
   height: 42px;
   border-radius: 50%;
   border: 4px solid #e5e7eb;
-  border-top: 4px solid #2563eb;
+  border-top: 4px solid #4f46e5;
   animation: spin 0.8s linear infinite;
 }
 

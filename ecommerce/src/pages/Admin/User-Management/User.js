@@ -1,25 +1,25 @@
 import React, { useEffect, useState } from "react";
+import api from "../../../api";
 
 const Users = () => {
   const [users, setUsers] = useState([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/users")
-      .then(res => {
-        if (!res.ok) throw new Error("Failed to load users");
-        return res.json();
-      })
-      .then(data => setUsers(data))
-      .catch(err => setError(err.message));
+    api
+      .post("/users/list", { page: 1, size: 10 })
+      .then((res) => setUsers(res.data?.data || []))
+      .catch((err) =>
+        setError(err.response?.data?.message || err.message || "Failed to load users")
+      );
   }, []);
 
   if (error) return <p>{error}</p>;
 
   return (
     <div>
-      {users.map(u => (
-        <div key={u.id}>{u.name}</div>
+      {users.map((u) => (
+        <div key={u._id || u.id}>{u.name}</div>
       ))}
     </div>
   );

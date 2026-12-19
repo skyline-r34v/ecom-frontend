@@ -14,7 +14,7 @@ export default function RestoreProduct() {
   const fetchDeletedProducts = async () => {
     try {
       setLoading(true);
-      const res = await api.post("/products/deleted"); // API endpoint for deleted products
+      const res = await api.post("/products/list/deleted", { page: 1, size: 10 }); // API endpoint for deleted products
       setDeletedProducts(res.data?.data || []);
     } catch (error) {
       console.error(error);
@@ -75,7 +75,7 @@ export default function RestoreProduct() {
                   </div>
 
                   <div className="product-info">
-                    <span className="product-rating">⭐ 4.5</span>
+                    <span className="product-rating">⭐ {p.rating ?? "N/A"}</span>
                     <h3>{p.title}</h3>
                     <p className="product-price">₹{p.price}</p>
                     <div className="product-actions">

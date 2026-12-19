@@ -4,8 +4,6 @@ import api from "../../api";
 import { useNavigate, useParams } from "react-router-dom";
 import { message } from "antd";
 
-const MAX_IMAGE_SIZE = 100 * 1024;
-
 export default function EditProduct() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -29,9 +27,6 @@ export default function EditProduct() {
       postalCode: "",
     },
   });
-
-  const [thumbnail, setThumbnail] = useState(null);
-  const [images, setImages] = useState([]);
 
   const [categories, setCategories] = useState([]);
   const [brands, setBrands] = useState([]);
@@ -107,40 +102,6 @@ export default function EditProduct() {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handlePickupChange = (index, field, value) => {
-    const updated = [...form.pickupAddresses];
-    updated[index][field] = value;
-    setForm({ ...form, pickupAddresses: updated });
-  };
-
-  /* ================= IMAGE HANDLING ================= */
-
-  const handleThumbnailChange = (e) => {
-    const file = e.target.files[0];
-
-    if (!file) return;
-
-    if (file.size > MAX_IMAGE_SIZE) {
-      message.error("Thumbnail must be less than 100 KB");
-      return;
-    }
-
-    setThumbnail(file);
-  };
-
-  const handleImagesChange = (e) => {
-    const files = Array.from(e.target.files);
-
-    for (let file of files) {
-      if (file.size > MAX_IMAGE_SIZE) {
-        message.error("Each image must be less than 100 KB");
-        return;
-      }
-    }
-
-    setImages(files);
-  };
-
   /* ================= UPDATE PRODUCT ================= */
 
   const handleSubmit = async (e) => {
@@ -149,33 +110,26 @@ export default function EditProduct() {
     try {
       setLoading(true);
 
-      const formData = new FormData();
+      const payload = {
+        id,
+        update: {
+          title: form.title,
+          brand: form.brand || undefined,
+          category: form.category || undefined,
+          price: Number(form.price),
+          discountPrice: form.discountPrice ? Number(form.discountPrice) : undefined,
+          detail: {
+            description: form.description,
+            specifications: form.specifications,
+            stock: Number(form.stock),
+            warranty: form.warranty,
+            returnPolicy: form.returnPolicy,
+            pickUpaddresses: form.pickUpaddresses,
+          },
+        },
+      };
 
-      Object.keys(form).forEach((key) => {
-        if (key === "pickUpaddresses" && form.pickUpaddresses) {
-          formData.append("pickUpaddresses[street]", form.pickUpaddresses.street || "");
-          formData.append("pickUpaddresses[city]", form.pickUpaddresses.city || "");
-          formData.append("pickUpaddresses[state]", form.pickUpaddresses.state || "");
-          formData.append("pickUpaddresses[country]", form.pickUpaddresses.country || "");
-          formData.append("pickUpaddresses[postalCode]", form.pickUpaddresses.postalCode || "");
-        } else if (typeof form[key] === "object" && form[key] !== null) {
-          formData.append(key, JSON.stringify(form[key]));
-        } else {
-          formData.append(key, form[key]);
-        }
-      });
-
-      if (thumbnail) {
-        formData.append("thumbnail", thumbnail);
-      }
-
-      images.forEach((img) => {
-        formData.append("images", img);
-      });
-
-      await api.put(`/products/update/${id}`, formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      await api.post("/products/update", payload);
 
       message.success("Product updated successfully");
       navigate("/products");
@@ -278,18 +232,6 @@ export default function EditProduct() {
               onChange={handleChange}
             />
           </div>
-        </div>
-
-        <h3 className="section-title">Media</h3>
-
-        <div className="form-group">
-          <label>Change Thumbnail</label>
-          <input type="file" accept="image/*" onChange={handleThumbnailChange} />
-        </div>
-
-        <div className="form-group">
-          <label>Upload New Images</label>
-          <input type="file" multiple onChange={handleImagesChange} />
         </div>
 
         <button type="submit" className="submit-btn" disabled={loading}>

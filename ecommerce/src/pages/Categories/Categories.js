@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import Sidebar from "../../components/Sidebar";
 import Navbar from "../../components/Navbar";
+import Footer from "../../components/Footer";
+import { getCategoryImage } from "../../utils/productUtils";
 import "../../styles/categories.css";
 import api from "../../api";
 import { useNavigate } from "react-router-dom";
@@ -137,7 +139,15 @@ export default function CategoryPage() {
                   key={cat._id}
                   onClick={() => openCategoryProducts(cat._id)}
                 >
-                  <img src={cat.image} alt={cat.name} className="category-card-image" />
+                  <img
+                    src={getCategoryImage(cat)}
+                    alt={cat.name}
+                    className="category-card-image"
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=600";
+                    }}
+                  />
                   <h3>{cat.name}</h3>
 
                   <div className="category-actions">
@@ -158,6 +168,7 @@ export default function CategoryPage() {
           {error && <p className="error-state-container">{error}</p>}
         </main>
       </div>
+      <Footer />
     </div>
   );
 }

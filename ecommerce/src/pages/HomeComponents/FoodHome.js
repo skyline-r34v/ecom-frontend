@@ -1,31 +1,27 @@
-import React, { useState, useRef, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import { message } from "antd";
-import "../../styles/foodHome.css";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  FaSearch,
-  FaStar,
-  FaHeart,
-  FaRegHeart,
-  FaUtensils,
-  FaClock,
-  FaMotorcycle,
-  FaShieldAlt,
-  FaFire,
-  FaTag,
+  FaCheck,
   FaChevronLeft,
   FaChevronRight,
-  FaPlus,
-  FaMinus,
-  FaCheck,
+  FaClock,
+  FaFire,
+  FaHeart,
   FaMapMarkerAlt,
-  FaShoppingCart
+  FaMinus,
+  FaMotorcycle,
+  FaPlus,
+  FaRegHeart,
+  FaSearch,
+  FaShieldAlt,
+  FaShoppingCart,
+  FaStar,
+  FaTag,
+  FaUtensils
 } from "react-icons/fa";
-import {
-  foodCategories,
-  restaurants,
-  foodDishes
-} from "../../data/foodData";
+import { useNavigate } from "react-router-dom";
+import api from "../../api";
+import "../../styles/foodHome.css";
 import useCartStore from "../Profile/cartStore";
 
 export default function FoodHome() {
@@ -33,11 +29,69 @@ export default function FoodHome() {
   const categoryScrollRef = useRef(null);
   const dishesSectionRef = useRef(null);
 
+  const [foodCategories, setFoodCategories] = useState([]);
+  const [restaurants, setRestaurants] = useState([]);
+  const [foodDishes, setFoodDishes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [serviceUnavailable, setServiceUnavailable] = useState(false);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [activeFilter, setActiveFilter] = useState("ALL");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [favorites, setFavorites] = useState({});
   const [copiedCode, setCopiedCode] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadFoodData = async () => {
+      setLoading(true);
+      try {
+        const [catRes, restRes] = await Promise.allSettled([
+          api.post("/categories/list", { page: 1, size: 20 }),
+          api.get("/restaurants"),
+        ]);
+
+        if (!active) return;
+
+        if (catRes.status === "fulfilled") {
+          const cats = catRes.value.data?.data || [];
+          setFoodCategories(Array.isArray(cats) ? cats : []);
+        }
+
+        if (restRes.status === "fulfilled") {
+          const restList = restRes.value.data?.data || restRes.value.data || [];
+          setRestaurants(Array.isArray(restList) ? restList : []);
+          const dishes = Array.isArray(restList)
+            ? restList.flatMap((r) =>
+                (r.menu || r.dishes || []).map((d) => ({
+                  ...d,
+                  restaurantId: r._id || r.id,
+                  rest: r.name,
+                }))
+              )
+            : [];
+          setFoodDishes(dishes);
+          setServiceUnavailable(false);
+        } else {
+          setRestaurants([]);
+          setFoodDishes([]);
+          setServiceUnavailable(true);
+        }
+      } catch {
+        if (active) {
+          setRestaurants([]);
+          setFoodDishes([]);
+          setServiceUnavailable(true);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadFoodData();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Cart Store
   const products = useCartStore((state) => state.products);
@@ -103,10 +157,10 @@ export default function FoodHome() {
 
   // Filter restaurants based on active pill
   const filteredRestaurants = restaurants.filter((r) => {
-    if (activeFilter === "FAST") return r.time.includes("20");
-    if (activeFilter === "RATED") return parseFloat(r.rating) >= 4.8;
+    if (activeFilter === "FAST") return (r.time || "").includes("20");
+    if (activeFilter === "RATED") return parseFloat(r.rating || 0) >= 4.8;
     if (activeFilter === "VEG") return r.isVeg === true;
-    if (activeFilter === "OFFERS") return r.offer.includes("50%") || r.offer.includes("BUY 1");
+    if (activeFilter === "OFFERS") return (r.offer || "").includes("50%") || (r.offer || "").includes("BUY 1");
     return true;
   });
 
@@ -115,25 +169,25 @@ export default function FoodHome() {
     let list = foodDishes;
 
     if (selectedCategory !== "ALL") {
-      list = list.filter((d) => d.categoryId.toLowerCase() === selectedCategory.toLowerCase());
+      list = list.filter((d) => (d.categoryId || d.category?._id || "").toLowerCase() === selectedCategory.toLowerCase());
     }
 
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
       list = list.filter(
         (d) =>
-          d.name.toLowerCase().includes(q) ||
-          d.rest.toLowerCase().includes(q) ||
-          d.desc?.toLowerCase().includes(q) ||
-          d.categoryName.toLowerCase().includes(q)
+          (d.name || d.title || "").toLowerCase().includes(q) ||
+          (d.rest || "").toLowerCase().includes(q) ||
+          (d.desc || d.description || "").toLowerCase().includes(q) ||
+          (d.categoryName || "").toLowerCase().includes(q)
       );
     }
 
     return list;
-  }, [selectedCategory, searchTerm]);
+  }, [foodDishes, selectedCategory, searchTerm]);
 
   // Active category display info
-  const activeCategoryObj = foodCategories.find((c) => c.id === selectedCategory);
+  const activeCategoryObj = foodCategories.find((c) => (c._id || c.id) === selectedCategory);
 
   return (
     <div className="food-home-wrapper">
@@ -151,9 +205,9 @@ export default function FoodHome() {
 
         {/* Hero Search & Location Bar */}
         <form className="food-hero-search-box" onSubmit={handleSearchSubmit}>
-          <div className="food-location-picker" title="Change delivery location">
+          <div className="food-location-picker" title="Delivery location">
             <FaMapMarkerAlt />
-            <span>New Delhi, Central</span>
+            <span>Select Location</span>
           </div>
           <input
             type="text"
@@ -222,16 +276,17 @@ export default function FoodHome() {
         <div className="food-categories-scroll-wrapper">
           <div className="food-categories-scroll" ref={categoryScrollRef}>
             {foodCategories.map((c) => {
-              const isSelected = selectedCategory === c.id;
+              const catId = c._id || c.id;
+              const isSelected = selectedCategory === catId;
               return (
                 <div
                   className={`food-cat-card ${isSelected ? "active" : ""}`}
-                  key={c.id}
-                  onClick={() => handleCategoryClick(c.id, c.name)}
+                  key={catId}
+                  onClick={() => handleCategoryClick(catId, c.name)}
                   title={`View ${c.name} dishes`}
                 >
                   <div className="food-cat-avatar-wrap">
-                    <img src={c.img} alt={c.name} className="food-cat-avatar-img" loading="lazy" />
+                    <img src={c.img || c.image} alt={c.name} className="food-cat-avatar-img" loading="lazy" />
                   </div>
                   <span className="food-cat-label">{c.name}</span>
                 </div>
@@ -257,16 +312,16 @@ export default function FoodHome() {
           <div
             className="food-offer-card"
             style={{ background: "linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)" }}
-            onClick={() => handleCopyCode("ONECART50")}
+            onClick={() => handleCopyCode("ONEKART50")}
           >
             <div className="food-offer-header">
               <h3>50% OFF</h3>
               <p>On your first 3 food orders up to ₹100</p>
             </div>
             <div className="food-offer-footer">
-              <span className="food-offer-code">CODE: ONECART50</span>
+              <span className="food-offer-code">CODE: ONEKART50</span>
               <button className="food-offer-btn">
-                {copiedCode === "ONECART50" ? "Copied! ✓" : "Copy Code"}
+                {copiedCode === "ONEKART50" ? "Copied! ✓" : "Copy Code"}
               </button>
             </div>
           </div>
@@ -354,49 +409,66 @@ export default function FoodHome() {
         </div>
 
         {/* Restaurant Cards Grid */}
-        <div className="restaurants-grid">
-          {filteredRestaurants.map((r) => (
-            <div
-              className="restaurant-card"
-              key={r.id}
-              onClick={() => navigate(`/restaurant/${r.id}`)}
-              title={`View ${r.name} menu & dishes`}
-            >
-              <div className="rest-img-wrapper">
-                <img src={r.img} alt={r.name} className="rest-img-photo" loading="lazy" />
-                <span className="rest-floating-offer">{r.offer}</span>
-                <span className="rest-floating-time">
-                  <FaClock size={10} /> {r.time}
-                </span>
-                <button
-                  type="button"
-                  className={`rest-fav-btn ${favorites[r.id] ? "active" : ""}`}
-                  onClick={(e) => toggleFavorite(e, r.id)}
-                  title="Save to favorites"
+        {loading ? (
+          <p style={{ color: "#64748b", padding: "16px 0" }}>Loading restaurants...</p>
+        ) : filteredRestaurants.length === 0 ? (
+          <p style={{ color: "#64748b", padding: "16px 0" }}>
+            {serviceUnavailable
+              ? "Restaurant endpoints (/api/restaurants) are not currently mounted on the backend."
+              : "No restaurants available."}
+          </p>
+        ) : (
+          <div className="restaurants-grid">
+            {filteredRestaurants.map((r) => {
+              const restId = r._id || r.id;
+              return (
+                <div
+                  className="restaurant-card"
+                  key={restId}
+                  onClick={() => navigate(`/restaurant/${restId}`)}
+                  title={`View ${r.name} menu & dishes`}
                 >
-                  {favorites[r.id] ? <FaHeart /> : <FaRegHeart />}
-                </button>
-              </div>
+                  <div className="rest-img-wrapper">
+                    <img src={r.img || r.image} alt={r.name} className="rest-img-photo" loading="lazy" />
+                    {r.offer && <span className="rest-floating-offer">{r.offer}</span>}
+                    {r.time && (
+                      <span className="rest-floating-time">
+                        <FaClock size={10} /> {r.time}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className={`rest-fav-btn ${favorites[restId] ? "active" : ""}`}
+                      onClick={(e) => toggleFavorite(e, restId)}
+                      title="Save to favorites"
+                    >
+                      {favorites[restId] ? <FaHeart /> : <FaRegHeart />}
+                    </button>
+                  </div>
 
-              <div className="rest-info">
-                <div className="rest-header">
-                  <h3>{r.name}</h3>
-                  <span className="rest-rating-badge">
-                    <FaStar size={10} /> {r.rating}
-                  </span>
+                  <div className="rest-info">
+                    <div className="rest-header">
+                      <h3>{r.name}</h3>
+                      {r.rating && (
+                        <span className="rest-rating-badge">
+                          <FaStar size={10} /> {r.rating}
+                        </span>
+                      )}
+                    </div>
+                    <p className="rest-cuisine">{r.cuisine}</p>
+                    <div className="rest-footer-meta">
+                      <span>{r.priceForTwo}</span>
+                      <span>•</span>
+                      <span className="delivery-fee">
+                        {r.fee === "FREE" ? "FREE Delivery" : `Delivery: ${r.fee || "Standard"}`}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <p className="rest-cuisine">{r.cuisine}</p>
-                <div className="rest-footer-meta">
-                  <span>{r.priceForTwo}</span>
-                  <span>•</span>
-                  <span className="delivery-fee">
-                    {r.fee === "FREE" ? "FREE Delivery" : `Delivery: ${r.fee}`}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* 5. CATEGORY & POPULAR DISHES */}
@@ -445,15 +517,16 @@ export default function FoodHome() {
             🔥 All Dishes ({foodDishes.length})
           </button>
           {foodCategories.map((c) => {
-            const count = foodDishes.filter((d) => d.categoryId === c.id).length;
+            const catId = c._id || c.id;
+            const count = foodDishes.filter((d) => (d.categoryId || d.category?._id) === catId).length;
             return (
               <button
                 type="button"
-                key={c.id}
-                className={`food-dish-cat-btn ${selectedCategory === c.id ? "active" : ""}`}
-                onClick={() => setSelectedCategory(c.id)}
+                key={catId}
+                className={`food-dish-cat-btn ${selectedCategory === catId ? "active" : ""}`}
+                onClick={() => setSelectedCategory(catId)}
               >
-                {c.icon} {c.name} ({count})
+                {c.icon || ""} {c.name} ({count})
               </button>
             );
           })}
@@ -462,16 +535,17 @@ export default function FoodHome() {
         {/* Dishes Grid */}
         <div className="dishes-grid">
           {displayedDishes.map((d) => {
-            const currentQty = qtyMap[d.id] || 0;
+            const dishId = d._id || d.id;
+            const currentQty = qtyMap[dishId] || 0;
 
             return (
-              <div className="dish-card" key={d.id}>
+              <div className="dish-card" key={dishId}>
                 <div className="dish-info">
                   <span
                     className={`dish-veg-badge ${d.veg ? "veg" : "nonveg"}`}
                     title={d.veg ? "Pure Vegetarian" : "Non-Vegetarian"}
                   />
-                  <h4 className="dish-name">{d.name}</h4>
+                  <h4 className="dish-name">{d.name || d.title}</h4>
                   <p
                     className="dish-rest-name"
                     onClick={() => navigate(`/restaurant/${d.restaurantId}`)}
@@ -481,20 +555,20 @@ export default function FoodHome() {
                   </p>
                   <div className="dish-price-row">
                     <span className="dish-price">₹{d.price}</span>
-                    <span className="dish-rating">⭐ {d.rating}</span>
+                    {d.rating && <span className="dish-rating">⭐ {d.rating}</span>}
                   </div>
-                  {d.desc && <p className="dish-desc-snippet">{d.desc}</p>}
+                  {(d.desc || d.description) && <p className="dish-desc-snippet">{d.desc || d.description}</p>}
                 </div>
 
                 <div className="dish-img-side">
-                  <img src={d.img} alt={d.name} className="dish-photo" loading="lazy" />
+                  <img src={d.img || d.image} alt={d.name || d.title} className="dish-photo" loading="lazy" />
 
                   {currentQty > 0 ? (
                     <div className="food-dish-qty-ctrl">
                       <button
                         type="button"
                         className="food-dish-qty-btn"
-                        onClick={() => updateQuantity(d.id, -1)}
+                        onClick={() => updateQuantity(dishId, -1)}
                         title="Reduce"
                       >
                         <FaMinus size={8} />
@@ -503,7 +577,7 @@ export default function FoodHome() {
                       <button
                         type="button"
                         className="food-dish-qty-btn"
-                        onClick={() => updateQuantity(d.id, 1)}
+                        onClick={() => updateQuantity(dishId, 1)}
                         title="Add more"
                       >
                         <FaPlus size={8} />
@@ -577,7 +651,7 @@ export default function FoodHome() {
         <div className="food-footer-inner">
           <div className="food-footer-grid">
             <div className="food-footer-brand">
-              <h2>OneCart <span>Food</span></h2>
+              <h2>OneKart <span>Food</span></h2>
               <p>
                 Delivering culinary delight across 50+ cities. Fast, hot, hygienic meals prepared with passion by your favorite local restaurants.
               </p>
@@ -585,7 +659,7 @@ export default function FoodHome() {
             <div className="food-footer-col">
               <h4>ABOUT US</h4>
               <ul>
-                <li onClick={() => navigate("/about")}>About OneCart</li>
+                <li onClick={() => navigate("/about")}>About OneKart</li>
                 <li onClick={() => navigate("/careers")}>Careers</li>
                 <li onClick={() => navigate("/partner-registration")}>Partner With Us</li>
                 <li onClick={() => navigate("/ride")}>Ride With Us</li>
@@ -611,7 +685,7 @@ export default function FoodHome() {
             </div>
           </div>
           <div className="food-footer-bottom">
-            <p>© 2026 OneCart Food Technologies Ltd. All Rights Reserved.</p>
+            <p>© 2026 OneKart Food Technologies Ltd. All Rights Reserved.</p>
             <p>Made with ❤️ for food lovers everywhere.</p>
           </div>
         </div>

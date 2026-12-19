@@ -5,10 +5,12 @@ import { FaShoppingCart, FaBolt, FaArrowRight } from "react-icons/fa";
 import api from "../../api";
 import useCartStore from "../Profile/cartStore";
 import Navbar from "../../components/Navbar";
+import Footer from "../../components/Footer";
 import { 
   getProductImage, 
   isLifestyleProduct, 
-  calculateDiscountPercentage 
+  calculateDiscountPercentage,
+  sanitizeProduct
 } from "../../utils/productUtils";
 import "../../styles/cart.css";
 import "../../styles/home.css";
@@ -16,9 +18,7 @@ import "../../styles/home.css";
 const Cart = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [promoCode, setPromoCode] = useState("");
-  const [promoApplied, setPromoApplied] = useState(false);
-  const [discountAmount, setDiscountAmount] = useState(0);
+  const [recommendedCartPicks, setRecommendedCartPicks] = useState([]);
   const navigate = useNavigate();
 
   // Read cart items directly from Zustand store
@@ -56,6 +56,9 @@ const Cart = () => {
 
   useEffect(() => {
     fetchCart();
+    api.post("/products/list", { page: 1, size: 4 })
+      .then((res) => setRecommendedCartPicks((res.data?.data || []).map(sanitizeProduct)))
+      .catch(() => setRecommendedCartPicks([]));
   }, []);
 
   /* ================= UPDATE QUANTITY ================= */
@@ -123,18 +126,7 @@ const Cart = () => {
     Math.round((subtotal / freeShippingThreshold) * 100)
   );
   const shippingFee = subtotal === 0 || isFreeShipping ? 0 : 50;
-  const finalTotal = Math.max(0, subtotal - discountAmount + (isFreeShipping ? 0 : shippingFee));
-
-  const handleApplyPromo = (e) => {
-    e.preventDefault();
-    if (promoCode.trim().toUpperCase() === "ONECART10") {
-      const disc = Math.round(subtotal * 0.1);
-      setDiscountAmount(disc);
-      setPromoApplied(true);
-    } else {
-      alert("Invalid code. Try ONECART10 for 10% off!");
-    }
-  };
+  const finalTotal = Math.max(0, subtotal + (isFreeShipping ? 0 : shippingFee));
 
   /* ================= CHECKOUT ================= */
   const proceedToCheckout = () => {
@@ -170,8 +162,6 @@ const Cart = () => {
     );
 
   if (!cartItems || cartItems.length === 0) {
-    const recommendedCartPicks = [];
-
     return (
       <div className="cart-page-wrapper">
         <Navbar />
@@ -238,7 +228,7 @@ const Cart = () => {
                     </div>
 
                     <div className="card-details">
-                      <span className="brand-name">{p.category?.name || "OneCart"}</span>
+                      <span className="brand-name">{p.category?.name || "OneKart"}</span>
                       <h3 className="product-title">{p.title}</h3>
 
                       <div className="price-row">
@@ -462,27 +452,6 @@ const Cart = () => {
                 </span>
               </div>
 
-              {promoApplied && (
-                <div className="summary-row promo-discount-row">
-                  <span>Promo Discount (10%):</span>
-                  <span style={{ color: "#16a34a" }}>-₹{discountAmount.toLocaleString()}</span>
-                </div>
-              )}
-
-              {/* Promo code input */}
-              <form onSubmit={handleApplyPromo} className="cart-promo-form">
-                <input
-                  type="text"
-                  placeholder="Promo Code (ONECART10)"
-                  value={promoCode}
-                  onChange={(e) => setPromoCode(e.target.value)}
-                  disabled={promoApplied}
-                />
-                <button type="submit" disabled={promoApplied}>
-                  {promoApplied ? "Applied" : "Apply"}
-                </button>
-              </form>
-
               <div className="summary-divider"></div>
 
               <div className="summary-row grand-total-row">
@@ -514,6 +483,7 @@ const Cart = () => {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 };

@@ -17,6 +17,7 @@ import api from "../../api";
 import "../../styles/productDetails.css";
 import "../../styles/home.css";
 import Navbar from "../../components/Navbar";
+import Footer from "../../components/Footer";
 import useCartStore from "../Profile/cartStore";
 import { 
   getProductImage, 
@@ -80,10 +81,21 @@ export default function ProductDetails() {
     fetchProduct();
   }, [id, navigate]);
 
-  const checkWishlistStatus = (productId) => {
+  const checkWishlistStatus = async (productId) => {
+    const token = localStorage.getItem("token");
+    const userId = localStorage.getItem("userId");
+    if (!token || token === "undefined" || !userId) {
+      setIsWishlisted(false);
+      return;
+    }
     try {
-      const ids = JSON.parse(localStorage.getItem("wishlistIds") || "[]");
+      const res = await api.post("/users/profile", { userId });
+      const wishlistRaw = res.data?.data?.wishlist || [];
+      const ids = wishlistRaw
+        .map((w) => (typeof w === "string" ? w : w._id || w.product?._id))
+        .filter(Boolean);
       setIsWishlisted(ids.includes(productId));
+      localStorage.setItem("wishlistIds", JSON.stringify(ids));
     } catch {
       setIsWishlisted(false);
     }
@@ -91,32 +103,32 @@ export default function ProductDetails() {
 
   const toggleWishlist = async () => {
     const token = localStorage.getItem("token");
-    if (!token || token === "undefined") {
+    const userId = localStorage.getItem("userId");
+    if (!token || token === "undefined" || !userId) {
       message.warning("Please sign in to save items to your wishlist");
       navigate("/login");
       return;
     }
 
     try {
-      await api.post("/wishlists/create", { productId: product._id });
-      
+      await api.post("/users/wishlist", {
+        userId,
+        productId: product._id,
+        value: !isWishlisted,
+      });
+
+      const nextState = !isWishlisted;
+      setIsWishlisted(nextState);
       const ids = JSON.parse(localStorage.getItem("wishlistIds") || "[]");
-      let updated;
-      if (isWishlisted) {
-        updated = ids.filter((i) => i !== product._id);
-        setIsWishlisted(false);
-        message.success("Removed from wishlist");
-      } else {
-        updated = [...ids, product._id];
-        setIsWishlisted(true);
-        message.success("Added to wishlist ❤️");
-      }
+      const updated = nextState
+        ? Array.from(new Set([...ids, product._id]))
+        : ids.filter((i) => i !== product._id);
       localStorage.setItem("wishlistIds", JSON.stringify(updated));
-      window.dispatchEvent(new Event("storage"));
-    } catch {
-      // Local fallback toggle
-      setIsWishlisted(!isWishlisted);
-      message.success(isWishlisted ? "Removed from wishlist" : "Added to wishlist ❤️");
+      window.dispatchEvent(new Event("wishlistUpdated"));
+      message.success(nextState ? "Added to wishlist ❤️" : "Removed from wishlist");
+    } catch (err) {
+      console.error(err);
+      message.error("Unable to update wishlist");
     }
   };
 
@@ -194,7 +206,7 @@ export default function ProductDetails() {
   const { detail } = product;
   const isLifestyle = isLifestyleProduct(product);
   const discountPct = calculateDiscountPercentage(product.price, product.discountPrice);
-  const currentPrice = product.discountPrice ?? product.price ?? 999;
+  const currentPrice = product.discountPrice ?? product.price ?? 0;
   const galleryImages = Array.from(
     new Set([product.thumbnail, ...(product.images || [])].filter(Boolean))
   );
@@ -263,7 +275,7 @@ export default function ProductDetails() {
           <div className="pdp-info-column">
             <div className="pdp-category-row">
               <span className="pdp-brand-pill">
-                {product.brand?.name || product.category?.name || "OneCart Authentic"}
+                {product.brand?.name || product.category?.name || "OneKart Authentic"}
               </span>
               <span className="pdp-stock-status in-stock">
                 <FaCheck size={11} /> In Stock & Ready to Dispatch
@@ -277,9 +289,9 @@ export default function ProductDetails() {
               <div className="pdp-stars">
                 <FaStar /><FaStar /><FaStar /><FaStar /><FaStar />
               </div>
-              <span className="pdp-rating-score">{product.rating || 4.9}</span>
+              <span className="pdp-rating-score">{product.rating ?? 0}</span>
               <span className="pdp-review-count">
-                ({product.reviews?.length ? product.reviews.length * 12 : 58} customer ratings)
+                ({product.reviews?.length ?? product.numReviews ?? 0} customer ratings)
               </span>
               <span className="pdp-verified-badge">✓ Verified Authenticity</span>
             </div>
@@ -301,7 +313,7 @@ export default function ProductDetails() {
             {/* SHORT SUMMARY */}
             <p className="pdp-short-desc">
               {detail?.description || 
-                "Carefully engineered with genuine high-grade materials, precision craftsmanship, and covered by OneCart's 100% manufacturer warranty guarantee."}
+                "Carefully engineered with genuine high-grade materials, precision craftsmanship, and covered by OneKart's 100% manufacturer warranty guarantee."}
             </p>
 
             {/* QUANTITY & ACTIONS */}
@@ -413,7 +425,7 @@ export default function ProductDetails() {
                   <tbody>
                     <tr>
                       <td className="spec-label">Brand / Manufacturer</td>
-                      <td className="spec-val">{product.brand?.name || "OneCart Verified"}</td>
+                      <td className="spec-val">{product.brand?.name || "OneKart Verified"}</td>
                     </tr>
                     <tr>
                       <td className="spec-label">Category</td>
@@ -514,7 +526,6 @@ export default function ProductDetails() {
             <div className="product-grid">
               {relatedProducts.map((p) => {
                 const relImg = getProductImage(p);
-                const relLifestyle = isLifestyleProduct(p);
                 const relDiscount = calculateDiscountPercentage(p.price, p.discountPrice);
 
                 return (
@@ -526,40 +537,39 @@ export default function ProductDetails() {
                     onKeyDown={(e) => { if (e.key === "Enter") navigate(`/products/${p._id}`); }}
                   >
                     <div className="card-top">
-                      {relDiscount && (
-                        <span className="product-badge discount">-{relDiscount}%</span>
-                      )}
+                      {relDiscount ? (
+                        <span className="product-badge">-{relDiscount}%</span>
+                      ) : <span className="product-badge-spacer" />}
                     </div>
-                    <div className={`img-container ${relLifestyle ? "lifestyle-wrap" : "isolated-wrap"}`}>
+                    <div className="img-container">
                       <img
                         src={relImg}
                         alt={p.title}
-                        className={relLifestyle ? "product-img-cover" : "product-img-contain"}
+                        className="product-card-img"
                         loading="lazy"
                       />
                     </div>
-                    <div className="card-details">
-                      <span className="brand-name">{p.category?.name || "OneCart"}</span>
-                      <h3 className="product-title">{p.title}</h3>
-                      <div className="price-row">
+                    <div className="card-stars-row" aria-label="5 stars rating">
+                      <FaStar /> <FaStar /> <FaStar /> <FaStar /> <FaStar />
+                    </div>
+                    <h3 className="product-title">{p.title}</h3>
+                    <div className="product-card-footer">
+                      <div className="price-display-wrap">
                         <span className="current-price">₹{(p.discountPrice || p.price).toLocaleString()}</span>
                         {p.discountPrice && (
                           <del className="original-price">₹{p.price.toLocaleString()}</del>
                         )}
                       </div>
-                      <div className="product-card-actions">
-                        <button
-                          type="button"
-                          className="buy-now-btn"
-                          style={{ gridColumn: "span 2" }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/products/${p._id}`);
-                          }}
-                        >
-                          View Details
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        className="add-to-cart-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/products/${p._id}`);
+                        }}
+                      >
+                        View Details
+                      </button>
                     </div>
                   </div>
                 );
@@ -568,6 +578,7 @@ export default function ProductDetails() {
           </section>
         )}
       </main>
+      <Footer />
     </div>
   );
 }

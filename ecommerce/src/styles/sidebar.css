@@ -39,8 +39,8 @@
 }
 
 .sidebar-item:hover {
-  background: var(--primary-light, #eff6ff);
-  color: var(--primary, #1d4ed8);
+  background: var(--primary-light, #eef2ff);
+  color: var(--primary, #4338ca);
   transform: translateX(2px);
 }
 
@@ -71,8 +71,8 @@
 }
 
 .filter-group select:focus {
-  border-color: var(--primary, #1d4ed8);
-  box-shadow: 0 0 0 3px var(--primary-light, #eff6ff);
+  border-color: var(--primary, #4338ca);
+  box-shadow: 0 0 0 3px var(--primary-light, #eef2ff);
   background: #ffffff;
 }
 
@@ -80,7 +80,7 @@
 .apply-btn {
   width: 100%;
   padding: 11px;
-  background: var(--primary, #1d4ed8);
+  background: var(--primary, #4338ca);
   color: white;
   border: none;
   border-radius: var(--radius-md, 10px);
@@ -88,14 +88,14 @@
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 6px rgba(29, 78, 216, 0.2);
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.2);
   margin-top: 12px;
 }
 
 .apply-btn:hover {
-  background: var(--primary-hover, #1e40af);
+  background: var(--primary-hover, #3730a3);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.3);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
 }
 
 /* ===== Mobile ===== */

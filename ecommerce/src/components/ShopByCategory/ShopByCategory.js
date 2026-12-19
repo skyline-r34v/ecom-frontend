@@ -1,79 +1,9 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaArrowRight } from "react-icons/fa";
 import api from "../../api";
+import { getCategoryImage } from "../../utils/productUtils";
 import "./ShopByCategory.css";
-
-/* ==========================================================================
-   DEFAULT CURATED CATEGORIES (MATCHING REAL PRODUCTS IN THE STORE)
-   8 Categories = Exactly 2 Balanced Rows of 4 Cards on Desktop
-   ========================================================================== */
-const FEATURED_CATEGORIES = [
-  {
-    _id: "cat_electronics",
-    name: "Electronics & Gadgets",
-    slug: "electronics-gadgets",
-    description: "Next-gen audio, smart wearables, studio sound & 4K gear.",
-    badge: "420+ Products",
-    image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=800", // Aura Pro Studio Headphones
-  },
-  {
-    _id: "cat_fashion",
-    name: "Fashion & Apparel",
-    slug: "fashion-apparel",
-    description: "Designer streetwear, tailored suits & luxury seasonal wear.",
-    badge: "850+ Products",
-    image: "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?q=80&w=800", // Milano Tailored Fashion
-  },
-  {
-    _id: "cat_home",
-    name: "Home & Living",
-    slug: "home-kitchen",
-    description: "Artisan espresso machines, modern cookware & ambient decor.",
-    badge: "310+ Products",
-    image: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?q=80&w=800", // Barista Touch Espresso Machine
-  },
-  {
-    _id: "cat_beauty",
-    name: "Beauty & Personal Care",
-    slug: "beauty-skincare",
-    description: "Organic botanical serums, anti-aging elixirs & luxury scents.",
-    badge: "260+ Products",
-    image: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=800", // Lumière Bio-Active Retinol Serum
-  },
-  {
-    _id: "cat_sports",
-    name: "Sports & Fitness",
-    slug: "sports-fitness",
-    description: "Marathon carbon footwear, dumbbell sets & gym equipment.",
-    badge: "190+ Products",
-    image: "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=800", // Apex Pro Marathon Running Shoes
-  },
-  {
-    _id: "cat_watches",
-    name: "Luxury Watches",
-    slug: "luxury-watches",
-    description: "Automatic chronographs, sapphire crystal & heritage timepieces.",
-    badge: "140+ Products",
-    image: "https://images.unsplash.com/photo-1524805444758-089113d48a6d?q=80&w=800", // Geneva Heritage Automatic Skeleton
-  },
-  {
-    _id: "cat_books",
-    name: "Books & Stationery",
-    slug: "books-stationery",
-    description: "Bestseller novels, leatherbound journals & executive pens.",
-    badge: "600+ Products",
-    image: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?q=80&w=800", // International Bestsellers & Stationery
-  },
-  {
-    _id: "cat_toys",
-    name: "Toys & Games",
-    slug: "toys-baby-care",
-    description: "Architecture robotics sets, educational toys & family games.",
-    badge: "220+ Products",
-    image: "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?q=80&w=800", // Creator Robotics & Building Sets
-  },
-];
 
 export default function ShopByCategory({ categories: propCategories }) {
   const navigate = useNavigate();
@@ -89,7 +19,7 @@ export default function ShopByCategory({ categories: propCategories }) {
     api.post("/categories/list", { page: 1, size: 20 })
       .then((res) => {
         const fetched = res.data?.data || [];
-        setLiveCategories(fetched);
+        setLiveCategories(Array.isArray(fetched) ? fetched : []);
       })
       .catch((err) => {
         setLiveCategories([]);
@@ -97,31 +27,7 @@ export default function ShopByCategory({ categories: propCategories }) {
       });
   }, [propCategories]);
 
-  // Merge live categories with curated showcase to guarantee 8 premium, high-res cards
-  const displayCategories = useMemo(() => {
-    return FEATURED_CATEGORIES.map((featured) => {
-      // Find matching live category by slug or name
-      const matched = liveCategories.find((c) => {
-        const nameA = (c.name || "").toLowerCase().trim();
-        const nameB = featured.name.toLowerCase().trim();
-        const slugA = (c.slug || "").toLowerCase().trim();
-        const slugB = featured.slug.toLowerCase().trim();
-        return nameA === nameB || slugA === slugB || nameA.includes(nameB) || nameB.includes(nameA);
-      });
-
-      if (matched) {
-        return {
-          ...featured,
-          _id: matched._id || featured._id,
-          name: matched.name || featured.name,
-          slug: matched.slug || featured.slug,
-          description: matched.description || featured.description,
-          image: matched.image && matched.image.startsWith("http") ? matched.image : featured.image,
-        };
-      }
-      return featured;
-    });
-  }, [liveCategories]);
+  const displayCategories = liveCategories;
 
   // Navigate to products filtered by category
   const handleCategoryClick = (cat) => {
@@ -195,7 +101,7 @@ export default function ShopByCategory({ categories: propCategories }) {
               {/* High-Resolution Category Image */}
               <div className="ascent-cat-img-wrapper">
                 <img
-                  src={cat.image}
+                  src={getCategoryImage(cat)}
                   alt={cat.name}
                   className="ascent-cat-img"
                   loading="lazy"
@@ -210,7 +116,7 @@ export default function ShopByCategory({ categories: propCategories }) {
               <div className="ascent-cat-overlay" aria-hidden="true" />
 
               {/* Top Item Count / Badge Pill */}
-              <span className="ascent-cat-badge">{cat.badge || "Curated"}</span>
+              <span className="ascent-cat-badge">{cat.isFeatured ? "Featured" : "Category"}</span>
 
               {/* Bottom Card Content */}
               <div className="ascent-cat-content">

@@ -1100,8 +1100,8 @@
 
 /* Regulatory Callout */
 .regulatory-callout-box {
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
   padding: 16px 20px;
   border-radius: 12px;
   margin-top: 24px;
@@ -1111,13 +1111,13 @@
 }
 
 .regulatory-callout-box strong {
-  color: #1e40af;
+  color: #3730a3;
   font-size: 13.5px;
   display: block;
 }
 
 .regulatory-callout-box p {
-  color: #1e3a8a;
+  color: #312e81;
   font-size: 12px;
   margin: 2px 0 0;
 }
@@ -1998,8 +1998,8 @@
 }
 
 .audit-action-tag {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: #eef2ff;
+  color: #4338ca;
   font-weight: 800;
   font-size: 11px;
   padding: 2px 8px;

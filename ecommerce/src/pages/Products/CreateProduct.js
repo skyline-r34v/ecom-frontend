@@ -129,8 +129,8 @@ export default function CreateProduct() {
       return;
     }
 
-    if (role && role !== "admin") {
-      message.error("Access denied: You are signed in as a '" + role + "'. Admin privileges are required to create products.");
+    if (role && role !== "admin" && role !== "seller") {
+      message.error("Access denied: You are signed in as a '" + role + "'. Admin or Seller privileges are required to create products.");
       return;
     }
 
@@ -166,37 +166,9 @@ export default function CreateProduct() {
         formData.append("images", img);
       });
 
-      const res = await api.post("/products/create", formData, {
+      await api.post("/products/create", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
-
-      // Also persist to local catalog cache
-      const importedProducts = JSON.parse(localStorage.getItem("importedProducts") || "[]");
-      const matchedCat = categories.find((c) => c._id === form.category);
-      const matchedBrand = brands.find((b) => b._id === form.brand);
-
-      importedProducts.unshift({
-        _id: res.data?.data?._id || `manual_${Date.now()}`,
-        title: form.title,
-        price: Number(form.price),
-        discountPrice: Number(form.discountPrice || form.price),
-        stock: Number(form.stock || 10),
-        description: form.description,
-        thumbnail: thumbnail ? URL.createObjectURL(thumbnail) : res.data?.data?.thumbnail || "",
-        images: [],
-        category: {
-          _id: form.category,
-          name: matchedCat?.name || "General",
-        },
-        brand: {
-          _id: form.brand,
-          name: matchedBrand?.name || "OneCart",
-        },
-        rating: 4.8,
-        numReviews: 12,
-        createdAt: new Date().toISOString(),
-      });
-      localStorage.setItem("importedProducts", JSON.stringify(importedProducts));
 
       message.success("Product created successfully! 🎉");
       navigate("/products");

@@ -1,7 +1,7 @@
 /* ================= ROOT VARIABLES ================= */
 :root {
-  --primary: #245bdb;
-  --primary-dark: #1948b8;
+  --primary: #4f46e5;
+  --primary-dark: #3730a3;
   --border: #e2e8f0;
   --bg: #f8fafc;
   --text: #0f172a;
@@ -127,7 +127,7 @@
 .add-product-form select:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
 
 ::placeholder {
@@ -212,7 +212,7 @@ input[type="file"] {
 .submit-btn:hover {
   background: var(--primary-dark);
   transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 8px 16px rgba(79, 70, 229, 0.2);
 }
 
 .submit-btn:disabled {
