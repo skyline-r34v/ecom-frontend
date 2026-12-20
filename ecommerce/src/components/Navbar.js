@@ -1,27 +1,27 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FaBars,
-  FaShoppingCart,
-  FaUser,
-  FaSignOutAlt,
-  FaSearch,
-  FaMapMarkerAlt,
-  FaHeart,
-  FaTimes,
-  FaTrash,
+  FaBoxOpen,
   FaChevronDown,
+  FaFire,
+  FaHeart,
   FaHome,
   FaList,
+  FaMapMarkerAlt,
+  FaPlusCircle,
+  FaSearch,
   FaShoppingBag,
-  FaUtensils,
-  FaBoxOpen,
-  FaFire,
+  FaShoppingCart,
   FaSignInAlt,
-  FaPlusCircle
+  FaSignOutAlt,
+  FaTimes,
+  FaTrash,
+  FaUser,
+  FaUtensils
 } from "react-icons/fa";
-import useCartStore from "../pages/Profile/cartStore";
 import { useNavigate } from "react-router-dom";
 import api from "../api";
+import useCartStore from "../pages/Profile/cartStore";
 import useAppStore from "../store/appStore";
 import "../styles/navbar.css";
 
@@ -239,7 +239,7 @@ export default function Navbar() {
                 <div className="brand-monogram-badge">O</div>
                 <div className="brand-logo-text-group">
                   <span className="brand-logo-text">
-                    ONE<span className="brand-highlight">CART</span>
+                    ONE<span className="brand-highlight">KART</span>
                     <span className="brand-dot-accent" />
                   </span>
                   
